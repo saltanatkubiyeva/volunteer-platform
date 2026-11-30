@@ -34,7 +34,7 @@
     {% if r.ev_status == 'cancelled' %}<p class="small mt-1 mb-0" style="color:var(--danger)">{{ icon('x-circle', 14) }} {{ _('event_cancelled_banner') }}: {{ r.cancel_reason }}</p>
     {% elif r.status == 'rejected' and r.decision_note %}<p class="small muted mt-1 mb-0">{{ r.decision_note }}</p>
     {% elif r.status == 'pending' %}<p class="xs muted mt-1 mb-0">{{ _('applied_on', d=fmt_dt(r.applied_at)) }} · {{ _('status_hint_pending') }}</p>
-    {% elif r.status == 'approved' and tab == 'history' %}<p class="xs muted mt-1 mb-0">{{ _('hours_waiting') }}</p>{% endif %}
+    {% elif r.status == 'approved' and tab == 'history' %}<p class="xs muted mt-1 mb-0">{{ _('hours_waiting') }} · <a href="{{ url_for('support.new', topic='hours', event=r.event_id) }}">{{ _('support_report_problem') }}</a></p>{% endif %}
   </div>
   <div class="actions">
     {% if r.ev_status == 'cancelled' %}{{ status('cancelled') }}{% else %}{{ status(r.status) }}{% endif %}

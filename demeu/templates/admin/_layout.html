@@ -15,6 +15,7 @@
     <a class="{{ 'on' if ep == 'admin.reviews' }}" href="{{ url_for('admin.reviews') }}">{{ icon('star') }} {{ _('adm_reviews_queue') }}{% if queue_counts.reviews %}<span class="badge">{{ queue_counts.reviews }}</span>{% endif %}</a>
     <a class="{{ 'on' if ep == 'admin.complaints' }}" href="{{ url_for('admin.complaints') }}">{{ icon('flag') }} {{ _('adm_complaints') }}{% if queue_counts.complaints %}<span class="badge">{{ queue_counts.complaints }}</span>{% endif %}</a>
     <a class="{{ 'on' if ep == 'admin.messages' }}" href="{{ url_for('admin.messages') }}">{{ icon('inbox') }} {{ _('adm_messages') }}{% if queue_counts.messages %}<span class="badge">{{ queue_counts.messages }}</span>{% endif %}</a>
+    <a class="{{ 'on' if ep in ('admin.support', 'admin.support_thread') }}" href="{{ url_for('admin.support') }}">{{ icon('headset') }} {{ _('adm_support') }}{% if queue_counts.support %}<span class="badge">{{ queue_counts.support }}</span>{% endif %}</a>
     {% for group, items in NAV_GROUPS %}
       <div class="group">{{ _(group) }}</div>
       {% for key in items %}

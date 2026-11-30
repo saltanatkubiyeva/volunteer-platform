@@ -968,7 +968,8 @@ class FlowTest(unittest.TestCase):
         page = admin.get("/admin/database").get_data(as_text=True)
         self.assertIn("001_baseline.sql", page)
         self.assertIn("Database version", page)
-        self.assertEqual(self.sql("SELECT MAX(version) FROM schema_migrations")[0][0], "003")
+        latest = max(n[:3] for n in os.listdir(os.path.join(BASE, "demeu", "migrations")) if n.endswith(".sql"))
+        self.assertEqual(self.sql("SELECT MAX(version) FROM schema_migrations")[0][0], latest)
 
     def lilac(self, volunteer_id):
         return self.sql("""SELECT r.* FROM registrations r JOIN events e USING (event_id)
@@ -1075,6 +1076,75 @@ class FlowTest(unittest.TestCase):
         self.assertIn("11:00–15:00", page)
         self.post(org, f"/org/events/{eid}/edit", data)
         self.assertEqual(len(self.sql("SELECT 1 FROM event_changes WHERE event_id=?", (eid,))), 1)
+
+    def test_support_request_flow(self):
+        vol = self.client("kirill.ivanov@mail.kz")
+        vol.get("/lang/en")
+        ev = self.sql("""SELECT r.event_id FROM registrations r JOIN volunteers v USING (volunteer_id)
+                         WHERE v.volunteer_id=1011 LIMIT 1""")[0][0]
+        foreign = self.sql("""SELECT event_id FROM events WHERE event_id NOT IN
+                              (SELECT event_id FROM registrations WHERE volunteer_id=1011) LIMIT 1""")[0][0]
+        page = self.post(vol, "/support/new", {"topic": "event", "subject": "Hi", "body": "short"}).get_data(as_text=True)
+        self.assertIn("The subject must be 5 to 120 characters", page)
+        r = self.post(vol, "/support/new", {"topic": "event", "subject": "Wrong meeting point",
+                                            "body": "The map shows the north gate but the text says south.",
+                                            "event_id": ev, "file": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 64), "shot.png")},
+                      content_type="multipart/form-data")
+        self.assertEqual(r.status_code, 302)
+        req = self.sql("SELECT * FROM support_requests WHERE subject='Wrong meeting point'")[0]
+        self.assertEqual((req["status"], req["event_id"]), ("open", ev))
+        msg = self.sql("SELECT * FROM support_messages WHERE request_id=?", (req["request_id"],))[0]
+        self.assertTrue(msg["file_path"].startswith("support/"))
+        self.assertEqual(vol.get(f"/support/files/{msg['message_id']}").status_code, 200)
+        other = self.client("volunteer@demeu.kz")
+        self.assertEqual(other.get(f"/support/{req['request_id']}").status_code, 404)
+        self.assertEqual(other.get(f"/support/files/{msg['message_id']}").status_code, 404)
+        self.post(vol, "/support/new", {"topic": "event", "subject": "Someone else's event",
+                                        "body": "Trying to attach an event I never joined.", "event_id": foreign})
+        self.assertIsNone(self.sql("SELECT event_id FROM support_requests WHERE subject=?", ("Someone else's event",))[0][0])
+
+        admin = self.client("admin@demeu.kz")
+        admin.get("/lang/en")
+        self.assertIn("Wrong meeting point", admin.get("/admin/support").get_data(as_text=True))
+        self.assertEqual(vol.get("/admin/support").status_code, 403)
+        self.post(admin, f"/admin/support/{req['request_id']}/reply", {"body": "Thanks, the text was wrong. We fixed it."})
+        req = self.sql("SELECT * FROM support_requests WHERE request_id=?", (req["request_id"],))[0]
+        self.assertEqual(req["status"], "answered")
+        self.assertIsNotNone(req["first_reply_at"])
+        self.assertTrue(self.sql("""SELECT 1 FROM notifications n JOIN volunteers v USING (user_id)
+                                    WHERE v.volunteer_id=1011 AND n.kind='n_support_reply'"""))
+        self.assertTrue(self.sql("SELECT 1 FROM outbox WHERE subject LIKE '%Wrong meeting point%'"))
+        page = vol.get("/support/").get_data(as_text=True)
+        self.assertIn("New answer", page)
+        page = vol.get(f"/support/{req['request_id']}").get_data(as_text=True)
+        self.assertIn("DEMEU Support", page)
+        self.assertIn("Did the answer help?", page)
+        self.post(vol, f"/support/{req['request_id']}/resolve", {"helpful": "1"})
+        row = self.sql("SELECT status, helpful FROM support_requests WHERE request_id=?", (req["request_id"],))[0]
+        self.assertEqual(tuple(row), ("resolved", 1))
+        self.post(vol, f"/support/{req['request_id']}/reply", {"body": "Actually the map still shows the north gate."})
+        row = self.sql("SELECT status, helpful, waiting_since FROM support_requests WHERE request_id=?", (req["request_id"],))[0]
+        self.assertEqual((row["status"], row["helpful"]), ("open", None))
+        self.assertIsNotNone(row["waiting_since"])
+
+    def test_support_admin_queue_and_close(self):
+        admin = self.client("admin@demeu.kz")
+        admin.get("/lang/en")
+        page = admin.get("/admin/support").get_data(as_text=True)
+        self.assertIn("upload my first aid certificate", page)
+        self.assertIn("sup-wait-bad", page)
+        rid = self.sql("SELECT request_id FROM support_requests WHERE subject='How long does verification take?'")[0][0]
+        page = admin.get(f"/admin/support/{rid}").get_data(as_text=True)
+        self.assertIn("data-insert", page)
+        self.post(admin, f"/admin/support/{rid}/take")
+        self.assertEqual(self.sql("SELECT assigned_to FROM support_requests WHERE request_id=?", (rid,))[0][0],
+                         self.sql("SELECT user_id FROM users WHERE email='admin@demeu.kz'")[0][0])
+        self.post(admin, f"/admin/support/{rid}/close")
+        self.assertEqual(self.sql("SELECT status FROM support_requests WHERE request_id=?", (rid,))[0][0], "resolved")
+        org = self.client("neworg@demeu.kz")
+        org.get("/lang/en")
+        self.assertIn("Resolved", org.get("/support/").get_data(as_text=True))
+        self.assertIn("Report a problem", self.client("volunteer@demeu.kz").get("/me/applications?tab=history").get_data(as_text=True))
 
 if __name__ == "__main__":
     unittest.main()

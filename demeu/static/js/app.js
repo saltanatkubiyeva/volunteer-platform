@@ -249,3 +249,16 @@
     render();
   });
 })();
+
+(function () {
+  "use strict";
+  document.querySelectorAll("select[data-insert]").forEach((sel) => {
+    sel.addEventListener("change", () => {
+      const target = document.querySelector(sel.dataset.insert);
+      if (!target || !sel.value) return;
+      target.value = target.value.trim() ? target.value.trim() + "\n\n" + sel.value : sel.value;
+      sel.value = "";
+      target.focus();
+    });
+  });
+})();

@@ -30,7 +30,7 @@ def owner_only():
         abort(403)
 
 
-@bp.context_processor
+@bp.app_context_processor
 def org_counts():
     if not g.get("org"):
         return {}

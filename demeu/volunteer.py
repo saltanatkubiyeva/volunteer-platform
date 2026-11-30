@@ -36,7 +36,7 @@ def _tickets(vid):
     return [dict(r, state=CI.ticket_state(r), opens=CI.window(r)[0]) for r in rows]
 
 
-@bp.context_processor
+@bp.app_context_processor
 def friend_badge():
     if not g.get("volunteer"):
         return {}

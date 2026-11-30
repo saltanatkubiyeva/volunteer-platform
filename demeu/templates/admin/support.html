@@ -1,0 +1,36 @@
+{% extends "admin/_layout.html" %}
+{% from "partials/macros.html" import empty, avatar %}
+{% block title %}{{ _('adm_support') }}{% endblock %}
+{% block admin %}
+<div class="cab-head"><div><h1>{{ _('adm_support') }}</h1></div></div>
+<div class="grid grid-4 mb-3">
+  <div class="stat dark"><div class="num">{{ stats.open }}</div><div class="lbl">{{ _('sup_stat_open') }}</div></div>
+  <div class="stat"><div class="num {{ 'sup-bad' if stats.overdue }}">{{ stats.overdue }}</div><div class="lbl">{{ _('sup_stat_overdue', h=overdue_h) }}</div></div>
+  <div class="stat"><div class="num">{{ '—' if stats.reply_h is none else fmt_hours(stats.reply_h) ~ ' ' ~ _('h_short') }}</div><div class="lbl">{{ _('sup_stat_reply') }}</div></div>
+  <div class="stat"><div class="num">{{ '—' if stats.helpful is none else stats.helpful ~ '%' }}</div><div class="lbl">{{ _('sup_stat_helpful') }}</div></div>
+</div>
+<nav class="tabs">
+  {% for st in ['open', 'answered', 'resolved'] %}
+  <a class="{{ 'on' if tab == st }}" href="{{ url_for('admin.support', tab=st, topic=topic) }}">{{ _('sup_tab_' ~ st) }} <span class="n">{{ counts[st] }}</span></a>
+  {% endfor %}
+</nav>
+<div class="sup-filter mb-2">
+  <a class="chip {{ 'on' if not topic }}" href="{{ url_for('admin.support', tab=tab) }}">{{ _('all') }}</a>
+  {% for t in topics %}<a class="chip {{ 'on' if topic == t }}" href="{{ url_for('admin.support', tab=tab, topic=t) }}">{{ _('sup_topic_' ~ t) }}</a>{% endfor %}
+</div>
+{% for r in rows %}{% set w = waiting(r) %}
+<a class="card sup-row {{ 'overdue' if w is not none and w >= overdue_h }}" href="{{ url_for('admin.support_thread', request_id=r.request_id) }}">
+  {{ avatar(r.avatar_path, r.author_name) }}
+  <div class="grow">
+    <div class="xs muted">{{ r.author_name }} · {{ _('role_' ~ ('volunteer' if r.role == 'volunteer' else 'coordinator')) }}{% if r.org_name %}, {{ r.org_name }}{% endif %}</div>
+    <h4>{{ r.subject }}</h4>
+    <div class="row tight"><span class="tag">{{ _('sup_topic_' ~ r.topic) }}</span><span class="xs muted">{{ _('support_n_messages', n=r.n_messages) }}{% if r.assignee_name %} · {{ _('sup_assigned', name=r.assignee_name) }}{% endif %}</span></div>
+  </div>
+  <div class="sup-side">
+    {% if w is not none %}<span class="tag {{ 'sup-wait-bad' if w >= overdue_h else 'tone-butter' }}">{{ icon('clock', 12) }}{{ _('sup_waiting', h=w) }}</span>
+    {% elif r.status == 'resolved' and r.helpful is not none %}<span class="tag {{ 'tone-lime' if r.helpful else 'tone-rose' }}">{{ _('sup_helpful_yes' if r.helpful else 'sup_helpful_no') }}</span>
+    {% else %}<span class="xs muted">{{ fmt_dt(r.last_at) }}</span>{% endif %}
+  </div>
+</a>
+{% else %}{{ empty('headset', _('queue_empty')) }}{% endfor %}
+{% endblock %}

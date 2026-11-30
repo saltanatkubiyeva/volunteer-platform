@@ -1,0 +1,49 @@
+{% extends "admin/_layout.html" %}
+{% from "partials/macros.html" import avatar %}
+{% block title %}{{ req.subject }}{% endblock %}
+{% block admin %}
+<div class="crumbs"><a href="{{ url_for('admin.support', tab=req.status) }}">{{ _('adm_support') }}</a>{{ icon('chevron-right', 14) }}<span>#{{ req.request_id }}</span></div>
+<div class="sup-grid">
+  <div>
+    <div class="sup-head">
+      <div class="row tight"><span class="tag">{{ _('sup_topic_' ~ req.topic) }}</span><span class="tag sup-st-{{ req.status }}">{{ _('sup_tab_' ~ req.status) }}</span>
+        {% if waiting is not none %}<span class="tag {{ 'sup-wait-bad' if waiting >= overdue_h else 'tone-butter' }}">{{ icon('clock', 12) }}{{ _('sup_waiting', h=waiting) }}</span>{% endif %}</div>
+      <h1>{{ req.subject }}</h1>
+    </div>
+    {% with staff_view=True %}{% include "partials/support_msgs.html" %}{% endwith %}
+    <form class="card card-pad sup-reply" method="post" action="{{ url_for('admin.support_reply', request_id=req.request_id) }}" enctype="multipart/form-data">
+      {{ csrf_field() }}
+      <div class="row between mb-1">
+        <label class="small" for="a-body"><b>{{ _('sup_answer') }}</b></label>
+        <select class="select sup-tpl" data-insert="#a-body" aria-label="{{ _('sup_templates') }}">
+          <option value="">{{ _('sup_templates') }}</option>
+          {% for t in templates %}<option value="{{ _('sup_tpl_' ~ t) }}">{{ _('sup_tpl_' ~ t ~ '_label') }}</option>{% endfor %}
+        </select>
+      </div>
+      <textarea class="textarea" id="a-body" name="body" rows="6" maxlength="4000" required></textarea>
+      <div class="row between mt-2">
+        <label class="check small"><input type="checkbox" name="close" value="1"> {{ _('sup_close_after') }}</label>
+        <button class="btn btn-primary btn-sm" type="submit">{{ icon('send', 14) }} {{ _('send') }}</button>
+      </div>
+    </form>
+  </div>
+  <aside class="card card-pad sup-aside">
+    <div class="row">{{ avatar(req.avatar_path, req.author_name) }}<div><b>{{ req.author_name }}</b><div class="xs muted">{{ req.email }}</div></div></div>
+    <dl class="sup-dl">
+      <dt>{{ _('role') }}</dt><dd>{{ _('role_' ~ ('volunteer' if req.role == 'volunteer' else 'coordinator')) }}{% if req.org_name %}, {{ req.org_name }}{% endif %}</dd>
+      {% if req.event_title %}<dt>{{ _('event') }}</dt><dd><a href="{{ url_for('public.event_detail', event_id=req.event_id) }}" target="_blank">{{ req.event_title }}</a></dd>{% endif %}
+      <dt>{{ _('sup_created') }}</dt><dd>{{ fmt_dt(req.created_at) }}</dd>
+      <dt>{{ _('sup_assignee') }}</dt><dd>{{ req.assignee_name or '—' }}</dd>
+      <dt>{{ _('sup_history') }}</dt><dd>{{ history }}</dd>
+    </dl>
+    {% if req.volunteer_id %}<a class="btn btn-ghost btn-sm btn-block" href="{{ url_for('public.volunteer_profile', volunteer_id=req.volunteer_id) }}" target="_blank">{{ icon('eye', 14) }} {{ _('sup_profile') }}</a>{% endif %}
+    {% if req.org_id %}<a class="btn btn-ghost btn-sm btn-block" href="{{ url_for('admin.org_review', org_id=req.org_id) }}">{{ icon('building', 14) }} {{ req.org_name }}</a>{% endif %}
+    {% if req.assigned_to != g.user.user_id and req.status != 'resolved' %}
+    <form method="post" action="{{ url_for('admin.support_take', request_id=req.request_id) }}">{{ csrf_field() }}
+      <button class="btn btn-dark btn-sm btn-block">{{ icon('user', 14) }} {{ _('sup_take') }}</button></form>{% endif %}
+    {% if req.status != 'resolved' %}
+    <form method="post" action="{{ url_for('admin.support_close', request_id=req.request_id) }}" data-confirm="{{ _('sup_close_confirm') }}">{{ csrf_field() }}
+      <button class="btn btn-ghost btn-sm btn-block">{{ icon('check', 14) }} {{ _('sup_close') }}</button></form>{% endif %}
+  </aside>
+</div>
+{% endblock %}

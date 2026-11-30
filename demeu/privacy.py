@@ -74,6 +74,9 @@ def export_data(user):
     data["reports_sent"] = _rows("""SELECT COALESCE(e.title, o.name) AS about, c.reason, c.details, c.status, c.created_at
         FROM complaints c LEFT JOIN events e USING (event_id) LEFT JOIN organizations o ON o.org_id=c.org_id
         WHERE c.reporter_id=?""", (uid,))
+    data["support_requests"] = _rows("""SELECT r.subject, r.topic, r.status, r.created_at, m.body, m.is_staff,
+        m.created_at AS message_at FROM support_requests r JOIN support_messages m USING (request_id)
+        WHERE r.user_id=? ORDER BY r.created_at, m.created_at""", (uid,))
     data["notifications"] = _rows("""SELECT kind, params, link, is_read, created_at FROM notifications
         WHERE user_id=? ORDER BY created_at""", (uid,))
     for n in data["notifications"]:
@@ -103,6 +106,8 @@ def delete_account(user, password):
     files += [r["file_path"] for r in query("SELECT file_path FROM volunteer_skills WHERE volunteer_id=?", (vid,))]
     files += [r["file_path"] for r in query("SELECT file_path FROM consents WHERE volunteer_id=?", (vid,))]
     files += [r["file_path"] for r in query("SELECT file_path FROM event_photos WHERE user_id=?", (uid,))]
+    files += [r["file_path"] for r in query("""SELECT m.file_path FROM support_messages m JOIN support_requests r
+        USING (request_id) WHERE r.user_id=? AND m.file_path IS NOT NULL""", (uid,))]
     freed = [r["event_id"] for r in query("""SELECT r.event_id FROM registrations r JOIN events e USING (event_id)
         WHERE r.volunteer_id=? AND r.status IN ('pending','approved') AND e.starts_at > ?""", (vid, now))]
     with transaction(immediate=True):
@@ -114,7 +119,7 @@ def delete_account(user, password):
                    (SELECT registration_id FROM registrations WHERE volunteer_id=?)""", (vid,))
         for table in ("waitlist", "subscriptions", "volunteer_directions", "volunteer_skills", "consents"):
             execute(f"DELETE FROM {table} WHERE volunteer_id=?", (vid,))
-        for table in ("event_photos", "notifications", "password_resets", "outbox", "announcement_hidden"):
+        for table in ("event_photos", "notifications", "password_resets", "outbox", "announcement_hidden", "support_requests"):
             execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
         execute("""UPDATE volunteers SET full_name=?, phone=?, birth_date='1900-01-01', about=NULL, skills=NULL,
                    avatar_path=NULL, is_public=0, show_contacts=0 WHERE volunteer_id=?""",

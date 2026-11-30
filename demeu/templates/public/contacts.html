@@ -32,6 +32,7 @@
     <div class="card card-pad">
       <h3>{{ _('write_to_us') }}</h3>
       <p class="small muted">{{ _('write_to_us_text') }}</p>
+      {% if g.user and g.user.role in ('volunteer', 'coordinator') %}<div class="alert alert-lime mb-2">{{ icon('headset') }}<div class="small">{{ _('support_contacts_hint') }} <a href="{{ url_for('support.new') }}"><b>{{ _('support_new') }}</b></a></div></div>{% endif %}
       <form method="post" novalidate>
         {{ csrf_field() }}
         <div class="sr-only"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>

@@ -17,6 +17,7 @@ from . import reviews as RV
 from . import blocks as BL
 from . import resets as R
 from . import services as S
+from . import support as SP
 from .core import (Page, _, audit, form_int, notify, now_str, page_arg, role_required, safe_next)
 from .db import close_db, execute, get_db, query, scalar, transaction
 from .forms import Errors, clean, parse_local_dt, password_problem, valid_email
@@ -173,6 +174,7 @@ def admin_ctx():
         reviews=RV.queue_count(),
         deeds=DD.queue_count(),
         blocks=BL.counts()["active"],
+        support=SP.open_count(),
     )
     return dict(ENTITIES=ENTITIES, NAV_GROUPS=NAV_GROUPS, queue_counts=counts)
 
@@ -377,6 +379,67 @@ def message_status(message_id):
     if st in ("new", "in_progress", "closed"):
         execute("UPDATE contact_messages SET status=? WHERE message_id=?", (st, message_id))
     return redirect(url_for("admin.messages"))
+
+
+@bp.route("/support")
+@admin_only
+def support():
+    tab = request.args.get("tab") if request.args.get("tab") in SP.STATUSES else "open"
+    topic = request.args.get("topic") if request.args.get("topic") in SP.TOPICS else None
+    counts = {st: scalar("SELECT COUNT(*) FROM support_requests WHERE status=?", (st,)) for st in SP.STATUSES}
+    return render_template("admin/support.html", rows=SP.admin_list(tab, topic), tab=tab, topic=topic,
+                           counts=counts, stats=SP.stats(), topics=SP.TOPICS, waiting=SP.waiting_hours,
+                           overdue_h=SP.OVERDUE_H)
+
+
+def _support_req(request_id):
+    req = SP.get(request_id)
+    if not req:
+        abort(404)
+    return req
+
+
+@bp.route("/support/<int:request_id>")
+@admin_only
+def support_thread(request_id):
+    req = _support_req(request_id)
+    history = scalar("SELECT COUNT(*) FROM support_requests WHERE user_id=? AND request_id<>?", (req["user_id"], request_id))
+    return render_template("admin/support_thread.html", req=req, msgs=SP.messages(request_id), history=history,
+                           templates=SP.TEMPLATES, waiting=SP.waiting_hours(req), overdue_h=SP.OVERDUE_H)
+
+
+@bp.route("/support/<int:request_id>/reply", methods=["POST"])
+@admin_only
+def support_reply(request_id):
+    req = _support_req(request_id)
+    try:
+        SP.staff_reply(g.user, req, clean(request.form.get("body"), 4000), SP.save_file(),
+                       close=bool(request.form.get("close")))
+        flash(_("flash_support_answered"), "success")
+        return redirect(url_for("admin.support"))
+    except S.RuleError as e:
+        flash(_(e.key), "error")
+    except ValueError as e:
+        flash(_(str(e)), "error")
+    return redirect(url_for("admin.support_thread", request_id=request_id))
+
+
+@bp.route("/support/<int:request_id>/take", methods=["POST"])
+@admin_only
+def support_take(request_id):
+    SP.take(g.user, _support_req(request_id))
+    return redirect(url_for("admin.support_thread", request_id=request_id))
+
+
+@bp.route("/support/<int:request_id>/close", methods=["POST"])
+@admin_only
+def support_close(request_id):
+    try:
+        SP.resolve(_support_req(request_id), staff=True)
+        flash(_("flash_support_closed"), "success")
+    except S.RuleError as e:
+        flash(_(e.key), "error")
+    return redirect(url_for("admin.support_thread", request_id=request_id))
 
 
 @bp.route("/audit")

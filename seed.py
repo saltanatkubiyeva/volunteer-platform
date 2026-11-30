@@ -1252,6 +1252,66 @@ def main():
              checked_in_at=?, checked_in_by=1 WHERE registration_id=?""", (dt(NOW - timedelta(minutes=10)),
                                                                           dt(NOW - timedelta(minutes=10)), first[0]))
 
+    def uid_of(email):
+        return con.execute("SELECT user_id FROM users WHERE email=?", (email,)).fetchone()[0]
+
+    def vol_email(vid):
+        return con.execute("SELECT u.email FROM users u JOIN volunteers v USING (user_id) WHERE v.volunteer_id=?",
+                           (vid,)).fetchone()[0]
+
+    support_seed = [
+        (vol_email(1011), "bug", "Can't upload my first aid certificate", None, "open", None, [
+            (30, 0, "When I upload the PDF of my first aid certificate in Documents, the page says the file type is wrong. "
+                    "It is a normal PDF from the Red Crescent course, 1.2 MB. I tried twice from my phone.")]),
+        ("neworg@demeu.kz", "verification", "How long does verification take?", None, "open", None, [
+            (3, 0, "We registered our foundation two days ago and the profile still says it is waiting for verification. "
+                   "Do we need to send any other documents?")]),
+        ("volunteer@demeu.kz", "event", "Can I bring my younger brother to the clean-up?", "City Park Clean-up", "answered", None, [
+            (26, 0, "My brother is 12 and really wants to come with me to the City Park Clean-up. Can he join if I look after him?"),
+            (20, 1, "Hello! This event is for volunteers aged 14 and older, so the organizer cannot accept your brother this time. "
+                    "Look for events marked 10+ in the catalogue — many eco-lessons and animal shelter visits accept younger "
+                    "children together with a parent.")]),
+        (vol_email(1022), "hours", "Certificate shows only 2 hours", "Autumn Leaves Collection", "resolved", 1, [
+            (24 * 6, 0, "My certificate for the Autumn Leaves Collection shows 2 hours, but we worked from 10 to 13."),
+            (24 * 6 - 5, 1, "Hello! We asked the Green Steppe coordinator to check the attendance list. They confirmed 3 hours "
+                            "and corrected it, the new number is already in your profile."),
+            (24 * 5, 0, "Yes, I see 3 hours now. Thank you!")]),
+        (vol_email(1017), "other", "Can I volunteer in another city?", None, "resolved", 1, [
+            (24 * 9, 0, "I am going to Almaty for the winter holidays. Can I apply to events there with my account?"),
+            (24 * 9 - 2, 1, "Hello! Yes, your account works in every city. Choose Almaty in the city filter on the Events page "
+                            "and apply as usual — your hours will be added to the same profile.")]),
+        (vol_email(1007), "account", "No password reset email", None, "resolved", 0, [
+            (24 * 12, 0, "I pressed Forgot password three times but no email came."),
+            (24 * 12 - 9, 1, "Hello! Use “Forgot password?” on the login page — the reset link comes to your email and works "
+                             "for 1 hour. If the letter does not arrive, check the Spam folder.")]),
+        ("org@demeu.kz", "event", "Volunteers ask about parking at the Esil embankment", None, "answered", None, [
+            (50, 0, "Several volunteers asked if they can come by car to the Saturday clean-up. Can we add a parking note "
+                    "to the event page?"),
+            (47, 1, "Hello! Yes — add it to the “What you need” field when editing the event, volunteers see it right "
+                    "above the description. It is a good idea to mention the nearest bus stop as well."),
+            (46, 0, "Done, thank you.")]),
+    ]
+    for email, topic, subject, ev_title, st, helpful, msgs in support_seed:
+        uid = uid_of(email)
+        ev = con.execute("""SELECT event_id FROM events WHERE title=? AND org_id=1 ORDER BY event_id IN (SELECT r.event_id
+            FROM registrations r JOIN volunteers v USING (volunteer_id) WHERE v.user_id=?) DESC, starts_at DESC LIMIT 1""",
+                         (ev_title, uid)).fetchone() if ev_title else None
+        created = dt(NOW - timedelta(hours=msgs[0][0]))
+        staff = [m for m in msgs if m[1]]
+        first = dt(NOW - timedelta(hours=staff[0][0])) if staff else None
+        last_staff = dt(NOW - timedelta(hours=staff[-1][0])) if staff else None
+        seen = dt(NOW - timedelta(hours=msgs[-1][0])) if (st == "resolved" or not msgs[-1][1]) else created
+        rid = x("""INSERT INTO support_requests (user_id, topic, subject, event_id, status, assigned_to, helpful, created_at,
+                   waiting_since, first_reply_at, last_staff_at, user_seen_at, resolved_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (uid, topic, subject, ev[0] if ev else None, st, admin_uid if staff else None, helpful, created,
+                 created if st == "open" else None, first, last_staff, seen,
+                 dt(NOW - timedelta(hours=msgs[-1][0] - 1)) if st == "resolved" else None)).lastrowid
+        for ago, is_staff, body in msgs:
+            x("INSERT INTO support_messages (request_id, user_id, is_staff, body, created_at) VALUES (?,?,?,?,?)",
+              (rid, admin_uid if is_staff else uid, is_staff, body, dt(NOW - timedelta(hours=ago))))
+        if email == "volunteer@demeu.kz":
+            note(email, "n_support_reply", f"/support/{rid}", 20, 0, subject=subject)
+
     known_points = {
         "Storm Clean-up in Central Park": (51.152770, 71.436240),
         "Planting Lilacs on Turan Avenue": (51.123580, 71.423450),

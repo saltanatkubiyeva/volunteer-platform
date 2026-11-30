@@ -119,13 +119,14 @@ def create_app(test_config=None):
     app.jinja_env.filters["nl2br"] = core.nl2br
     app.jinja_env.filters["phone"] = core.fmt_phone
 
-    from . import auth, public, volunteer, org, admin, media
+    from . import auth, public, volunteer, org, admin, media, support
     app.register_blueprint(public.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(volunteer.bp)
     app.register_blueprint(org.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(media.bp)
+    app.register_blueprint(support.bp)
 
     def error_page(code):
         def handler(err):

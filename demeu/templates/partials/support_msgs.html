@@ -1,0 +1,13 @@
+{% from "partials/macros.html" import avatar %}
+<div class="sup-chat">
+  {% for m in msgs %}
+  <div class="sup-msg {{ 'staff' if m.is_staff }} {{ 'mine' if (m.is_staff and staff_view) or (not m.is_staff and not staff_view) }}">
+    {% if m.is_staff %}<span class="avatar sup-av">{{ icon('headset', 16) }}</span>{% else %}{{ avatar(m.avatar_path, m.author_name) }}{% endif %}
+    <div class="sup-bubble">
+      <div class="sup-meta"><b>{% if m.is_staff and not staff_view %}{{ _('support_team') }}{% else %}{{ m.author_name or _('deleted_user') }}{% endif %}</b><span>{{ fmt_dt(m.created_at) }}</span></div>
+      <div class="sup-text">{{ m.body|nl2br }}</div>
+      {% if m.file_path %}<a class="sup-file" href="{{ url_for('support.file', message_id=m.message_id) }}" target="_blank"><img src="{{ url_for('support.file', message_id=m.message_id) }}" alt="{{ _('support_screenshot') }}" loading="lazy"></a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>

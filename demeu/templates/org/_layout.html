@@ -16,6 +16,7 @@
       <a class="{{ 'on' if ep == 'org.team' }}" href="{{ url_for('org.team') }}">{{ icon('users') }} {{ _('team') }}</a>
       {% endif %}
       <a href="{{ url_for('public.organization_profile', org_id=g.org.org_id) }}">{{ icon('eye') }} {{ _('org_public_page') }}</a>
+      <a class="{{ 'on' if ep and ep.startswith('support.') }}" href="{{ url_for('support.index') }}">{{ icon('headset') }} {{ _('support') }}{% if support_unread %}<span class="badge">{{ support_unread }}</span>{% endif %}</a>
       <a href="{{ url_for('auth.settings') }}">{{ icon('sliders') }} {{ _('settings') }}</a>
     </nav>
     <div>

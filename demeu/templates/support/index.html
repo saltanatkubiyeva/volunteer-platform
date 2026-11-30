@@ -1,0 +1,22 @@
+{% extends layout %}
+{% from "partials/macros.html" import empty %}
+{% block title %}{{ _('support') }}{% endblock %}
+{% block cab %}
+<div class="cab-head"><div><h1>{{ _('support') }}</h1></div>
+  <a class="btn btn-primary" href="{{ url_for('support.new') }}">{{ icon('plus', 16) }} {{ _('support_new') }}</a></div>
+{% for r in rows %}{% set unread = r.last_staff_at and r.last_staff_at > (r.user_seen_at or '') %}
+<a class="card sup-row {{ 'unread' if unread }}" href="{{ url_for('support.thread', request_id=r.request_id) }}">
+  <div class="grow">
+    <div class="row tight"><span class="tag">{{ _('sup_topic_' ~ r.topic) }}</span>{% if r.event_title %}<span class="xs muted">{{ r.event_title }}</span>{% endif %}</div>
+    <h4>{{ r.subject }}</h4>
+    <div class="xs muted">{{ _('support_updated', t=fmt_dt(r.last_at)) }} · {{ _('support_n_messages', n=r.n_messages) }}</div>
+  </div>
+  <div class="sup-side">
+    <span class="tag sup-st-{{ r.status }}">{{ _('sup_st_' ~ r.status) }}</span>
+    {% if unread %}<span class="xs sup-new">{{ _('support_new_answer') }}</span>{% endif %}
+  </div>
+</a>
+{% else %}
+{{ empty('headset', _('support_empty'), _('support_empty_text'), url_for('support.new'), _('support_new')) }}
+{% endfor %}
+{% endblock %}
