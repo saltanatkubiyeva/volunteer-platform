@@ -1,0 +1,25 @@
+{% extends "volunteer/_layout.html" %}
+{% from "partials/macros.html" import empty %}
+{% block title %}{{ _('tickets') }}{% endblock %}
+{% block cab %}
+<div class="cab-head"><div><h1>{{ _('tickets') }}</h1></div></div>
+{% for t in tickets %}
+{% set start = t.shift_start or t.starts_at %}{% set d = fmt_date(start, False, False).split(' ') %}
+<a class="card tix {{ t.state }}" href="{{ url_for('volunteer.ticket', registration_id=t.registration_id) }}">
+  <div class="tix-date"><b>{{ d[0] }}</b><span>{{ d[1] }}</span></div>
+  <div class="tix-body">
+    <h4>{{ t.title }}</h4>
+    <div class="meta"><span>{{ icon('clock', 14) }}{{ fmt_time(start) }}–{{ fmt_time(t.shift_end or t.ends_at) }}{% if t.shift_title %} · {{ t.shift_title }}{% endif %}</span>
+      <span>{{ icon('map-pin', 14) }}{{ t.address }}</span></div>
+  </div>
+  <div class="tix-side">
+    {% if t.state == 'open' %}<span class="tag tone-lime">{{ icon('check', 12) }}{{ _('tickets_open_now') }}</span>
+    {% elif t.state == 'used' %}<span class="tag">{{ _('ticket_used', t=fmt_time(t.checked_in_at)) }}</span>
+    {% else %}<span class="xs muted">{{ _('tickets_opens', t=fmt_date(t.opens, True, False) ~ ', ' ~ fmt_time(t.opens)) }}</span>{% endif %}
+    <span class="tix-qr">{{ icon('ticket', 16) }} {{ _('tickets_show') }}</span>
+  </div>
+</a>
+{% else %}
+{{ empty('ticket', _('tickets_empty'), _('tickets_empty_text'), url_for('volunteer.applications'), _('my_applications')) }}
+{% endfor %}
+{% endblock %}

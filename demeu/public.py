@@ -9,6 +9,7 @@ from . import eventcal as EC
 from . import photoreports as P
 from . import deeds as DD
 from . import partners as PT
+from . import changes as CH
 from . import friends as FR
 from . import reviews as RV
 from . import vfeedback as VF
@@ -230,6 +231,13 @@ def event_detail(event_id):
                        (g.volunteer["volunteer_id"], event_id), one=True)
         reason = S.eligibility(g.volunteer, ev)
         consent = S.consent_status(g.volunteer["volunteer_id"])
+    changes = CH.history(event_id)
+    my_changes = []
+    if g.volunteer and ev["status"] == "published":
+        since = my_reg["applied_at"] if my_reg and my_reg["status"] in ("pending", "approved") else scalar(
+            "SELECT joined_at FROM waitlist WHERE volunteer_id=? AND event_id=?", (g.volunteer["volunteer_id"], event_id))
+        if since:
+            my_changes = [c for c in changes if c["changed_at"] > since]
     requirements = S.event_requirements(event_id)
     doc_rows = {}
     if g.volunteer and requirements:
@@ -256,6 +264,7 @@ def event_detail(event_id):
         JOIN volunteers v USING (volunteer_id) WHERE r.event_id=? AND f.is_hidden=0 ORDER BY f.created_at DESC""",
                     (event_id,))
     return render_template("public/event_detail.html", ev=ev, my_reg=my_reg, reason=reason, consent=consent,
+                           changes=changes, my_changes=my_changes,
                            participants=participants, coordinator=coordinator, similar=similar,
                            reviews=reviews, own_org=own_org, wait_pos=wait_pos, team=team,
                            my_review_reports=_my_review_reports(),

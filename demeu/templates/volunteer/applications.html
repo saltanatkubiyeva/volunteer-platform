@@ -51,6 +51,7 @@
       {% endif %}
       {% if r.my_rating %}{{ rating(r.my_rating) }}{% if r.my_review_status == 'pending' %} <span class="tag tone-butter">{{ _('review_on_check') }}</span>{% elif r.my_review_status == 'hidden' %} <span class="tag">{{ _('review_hidden_tag') }}</span>{% endif %}{% endif %}
     {% elif r.status in ('pending', 'approved') and tab == 'active' %}
+      {% if r.status == 'approved' and r.ev_status == 'published' %}<a class="btn btn-dark btn-xs" href="{{ url_for('volunteer.ticket', registration_id=r.registration_id) }}">{{ icon('ticket', 14) }} {{ _('ticket') }}</a>{% endif %}
       <form method="post" action="{{ url_for('volunteer.cancel', registration_id=r.registration_id) }}" data-confirm="{{ _('confirm_cancel_application') }}">
         {{ csrf_field() }}<button class="btn btn-danger btn-xs">{{ icon('x', 14) }} {{ _('cancel_application') }}</button></form>
     {% endif %}

@@ -1,0 +1,26 @@
+{% extends "volunteer/_layout.html" %}
+{% block title %}{{ _('ticket') }}{% endblock %}
+{% block cab %}
+<div class="crumbs"><a href="{{ url_for('volunteer.tickets') }}">{{ _('tickets') }}</a>{{ icon('chevron-right', 14) }}<span>{{ _('ticket') }}</span></div>
+<div class="ticket">
+  <div class="ticket-main">
+    <span class="ticket-org">{{ reg.org_name }}</span>
+    <h1>{{ reg.title }}</h1>
+    <dl>
+      <div><dt>{{ _('date') }}</dt><dd>{{ fmt_date(reg.starts_at, True) }}</dd></div>
+      <div><dt>{{ _('time') }}</dt><dd>{{ fmt_time(reg.shift_start or reg.starts_at) }}–{{ fmt_time(reg.shift_end or reg.ends_at) }}</dd></div>
+      {% if reg.shift_title %}<div><dt>{{ _('shift') }}</dt><dd>{{ reg.shift_title }}</dd></div>{% endif %}
+      <div><dt>{{ _('address') }}</dt><dd>{{ reg.address }}{% if loc(reg, 'city_name') not in reg.address %}, {{ loc(reg, 'city_name') }}{% endif %}</dd></div>
+      <div><dt>{{ _('volunteer') }}</dt><dd>{{ reg.full_name }}</dd></div>
+    </dl>
+  </div>
+  <div class="ticket-qr {{ 'used' if state == 'used' }}">
+    {{ qr }}
+    <div class="ticket-code" aria-label="{{ _('ticket_code') }}">{{ code[:3] }} {{ code[3:] }}</div>
+    {% if state == 'used' %}<p class="ticket-state ok">{{ icon('check-circle', 16) }} {{ _('ticket_used', t=fmt_time(reg.checked_in_at or reg.confirmed_at)) }}</p>
+    {% elif state == 'expired' %}<p class="ticket-state">{{ _('ticket_expired') }}</p>
+    {% elif state == 'soon' %}<p class="ticket-state">{{ _('ticket_soon', t=fmt_dt(opens)) }}</p>
+    {% else %}<p class="ticket-state">{{ _('ticket_show') }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

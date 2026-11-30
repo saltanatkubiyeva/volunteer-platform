@@ -767,7 +767,8 @@ class FlowTest(unittest.TestCase):
         hours = self.sql("""SELECT COALESCE(SUM(r.hours_confirmed),0) FROM registrations r JOIN events e USING (event_id)
                             WHERE e.event_id IN (SELECT event_id FROM org_events WHERE org_id=1)
                             AND r.status='attended' AND e.deleted_at IS NULL
-                            AND e.status IN ('published','completed') AND strftime('%Y', e.starts_at)=?""", (str(year),))[0][0]
+                            AND e.status IN ('published','completed') AND strftime('%Y', e.starts_at)=?
+                            AND e.starts_at <= strftime('%Y-%m-%d %H:%M', 'now', 'localtime')""", (str(year),))[0][0]
         self.assertIn(f'<div class="n">{int(hours) if float(hours).is_integer() else hours}</div>', html)
         self.assertEqual(org.get("/org/reports/summary?period=month&value=2099-01").status_code, 200)
         self.assertEqual(self.client("volunteer@demeu.kz").get("/org/reports/summary").status_code, 403)
@@ -967,7 +968,113 @@ class FlowTest(unittest.TestCase):
         page = admin.get("/admin/database").get_data(as_text=True)
         self.assertIn("001_baseline.sql", page)
         self.assertIn("Database version", page)
-        self.assertEqual(self.sql("SELECT MAX(version) FROM schema_migrations")[0][0], "001")
+        self.assertEqual(self.sql("SELECT MAX(version) FROM schema_migrations")[0][0], "003")
+
+    def lilac(self, volunteer_id):
+        return self.sql("""SELECT r.* FROM registrations r JOIN events e USING (event_id)
+                           WHERE e.title='Planting Lilacs on Turan Avenue' AND r.volunteer_id=?""", (volunteer_id,))[0]
+
+    def test_ticket_and_qr_check_in(self):
+        reg = self.lilac(1024)
+        vol = self.client("volunteer@demeu.kz")
+        vol.get("/lang/en")
+        page = vol.get(f"/me/applications/{reg['registration_id']}/ticket").get_data(as_text=True)
+        self.assertIn('class="qr"', page)
+        self.assertIn(reg["checkin_code"][:3] + " " + reg["checkin_code"][3:], page)
+        self.assertEqual(self.client("kirill.ivanov@mail.kz").get(
+            f"/me/applications/{reg['registration_id']}/ticket").status_code, 404)
+        self.assertEqual(vol.get(f"/org/checkin/{reg['checkin_code']}").status_code, 403)
+        r = self.client().get(f"/org/checkin/{reg['checkin_code']}")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("checkin", r.headers["Location"])
+        org = self.client("org@demeu.kz")
+        org.get("/lang/en")
+        page = org.get(f"/org/checkin/{reg['checkin_code'].lower()}").get_data(as_text=True)
+        self.assertIn("Aruzhan", page)
+        self.assertIn('name="csrf_token"', page)
+        page = self.post(org, f"/org/checkin/{reg['checkin_code']}").get_data(as_text=True)
+        self.assertIn("Checked in", page)
+        row = self.lilac(1024)
+        self.assertEqual(row["status"], "attended")
+        self.assertEqual(row["hours_confirmed"], 3)
+        self.assertIsNotNone(row["checked_in_at"])
+        page = self.post(org, f"/org/checkin/{reg['checkin_code']}").get_data(as_text=True)
+        self.assertIn("already checked in", page)
+        self.assertTrue(self.sql("SELECT 1 FROM audit_log WHERE action='checked_in_qr' AND entity_id=?",
+                                 (reg["registration_id"],)))
+
+    def test_tickets_page(self):
+        vol = self.client("volunteer@demeu.kz")
+        vol.get("/lang/en")
+        page = vol.get("/me/tickets").get_data(as_text=True)
+        self.assertIn("Planting Lilacs on Turan Avenue", page)
+        self.assertIn("Check-in open", page)
+        self.assertIn(f"/me/applications/{self.lilac(1024)['registration_id']}/ticket", page)
+        self.assertEqual(self.client("org@demeu.kz").get("/me/tickets").status_code, 403)
+
+    def test_manual_check_in_code(self):
+        reg = self.lilac(1017)
+        org = self.client("org@demeu.kz")
+        org.get("/lang/en")
+        other = self.sql("""SELECT event_id FROM events WHERE org_id=1 AND status='published'
+                            AND title<>'Planting Lilacs on Turan Avenue' LIMIT 1""")[0][0]
+        page = self.post(org, f"/org/events/{other}/checkin", {"code": reg["checkin_code"]},
+                         follow_redirects=True).get_data(as_text=True)
+        self.assertIn("Ticket not found", page)
+        self.assertEqual(self.lilac(1017)["status"], "approved")
+        page = self.post(org, f"/org/events/{reg['event_id']}/checkin", {"code": "h9w-d3l"},
+                         follow_redirects=True).get_data(as_text=True)
+        self.assertIn("is checked in", page)
+        self.assertEqual(self.lilac(1017)["status"], "attended")
+        stranger = self.sql("SELECT email FROM users WHERE user_id IN (SELECT user_id FROM coordinators WHERE org_id<>1) LIMIT 1")[0][0]
+        page = self.post(self.client(stranger), f"/org/checkin/{self.lilac(1003)['checkin_code']}").get_data(as_text=True)
+        self.assertEqual(self.lilac(1003)["status"], "approved")
+
+    def test_ticket_too_early(self):
+        ev = self.sql("""SELECT r.registration_id, r.event_id FROM registrations r JOIN events e USING (event_id)
+                         WHERE r.status='approved' AND e.status='published' AND e.org_id=1
+                         AND e.starts_at > datetime('now','localtime','+1 day') LIMIT 1""")[0]
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE registrations SET checkin_code='EARLY2' WHERE registration_id=?", (ev[0],))
+        con.commit()
+        con.close()
+        org = self.client("org@demeu.kz")
+        org.get("/lang/en")
+        page = self.post(org, "/org/checkin/EARLY2").get_data(as_text=True)
+        self.assertIn("Too early", page)
+        self.assertEqual(self.sql("SELECT status FROM registrations WHERE registration_id=?", (ev[0],))[0][0], "approved")
+
+    def test_event_change_notifies_volunteers(self):
+        org = self.client("org@demeu.kz")
+        start = datetime.now() + timedelta(days=30)
+        coord = self.sql("SELECT coordinator_id FROM coordinators WHERE org_id=1 ORDER BY is_owner DESC LIMIT 1")[0][0]
+        data = {"title": "Snow fort day", "summary": "Building snow forts with kids from the district.",
+                "description": "Volunteers help children build snow forts and run small games in the park yard.",
+                "address": "Astana, Kenesary St 40", "direction_id": 1, "city_id": 1, "coordinator_id": coord,
+                "starts_at": start.strftime("%Y-%m-%dT10:00"), "ends_at": start.strftime("%Y-%m-%dT14:00"),
+                "registration_deadline": (start - timedelta(days=1)).strftime("%Y-%m-%dT20:00"),
+                "max_volunteers": 20, "min_age": 16, "action": "publish"}
+        self.post(org, "/org/events/new", data)
+        eid = self.sql("SELECT event_id FROM events WHERE title='Snow fort day' AND status='published'")[0][0]
+        con = sqlite3.connect(self.db)
+        con.execute("""INSERT INTO registrations (volunteer_id, event_id, status, applied_at)
+                       VALUES (1024, ?, 'approved', datetime('now','localtime','-1 hour'))""", (eid,))
+        con.commit()
+        con.close()
+        data.update(starts_at=start.strftime("%Y-%m-%dT11:00"), ends_at=start.strftime("%Y-%m-%dT15:00"), action="save")
+        self.post(org, f"/org/events/{eid}/edit", data)
+        rows = self.sql("SELECT field, old_value, new_value FROM event_changes WHERE event_id=?", (eid,))
+        self.assertEqual([tuple(r) for r in rows], [("time", "10:00–14:00", "11:00–15:00")])
+        aru = self.sql("SELECT user_id FROM volunteers WHERE volunteer_id=1024")[0][0]
+        self.assertTrue(self.sql("SELECT 1 FROM notifications WHERE user_id=? AND kind='n_event_updated'", (aru,)))
+        self.assertTrue(self.sql("SELECT 1 FROM outbox WHERE user_id=? AND body LIKE '%10:00–14:00 → 11:00–15:00%'", (aru,)))
+        vol = self.client("volunteer@demeu.kz")
+        vol.get("/lang/en")
+        page = vol.get(f"/events/{eid}").get_data(as_text=True)
+        self.assertIn("The event changed after you signed up", page)
+        self.assertIn("11:00–15:00", page)
+        self.post(org, f"/org/events/{eid}/edit", data)
+        self.assertEqual(len(self.sql("SELECT 1 FROM event_changes WHERE event_id=?", (eid,))), 1)
 
 if __name__ == "__main__":
     unittest.main()

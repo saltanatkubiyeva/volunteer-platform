@@ -24,6 +24,13 @@
         <div class="alert alert-warn mt-2">{{ icon('pencil') }}<div>{{ _('draft_banner') }}</div></div>
       {% elif ev.org_status != 'verified' %}
         <div class="alert alert-warn mt-2">{{ icon('hourglass') }}<div>{{ _('org_not_verified_banner') }}</div></div>
+      {% elif my_changes %}
+        <div class="alert alert-warn mt-2 changed-banner">{{ icon('pencil') }}<div class="grow"><b>{{ _('changed_banner') }}</b>
+          <ul class="change-list">{% for c in my_changes|reverse %}<li><span class="muted">{{ _('change_field_' ~ c.field) }}:</span> <s>{{ c.old_text }}</s> → <b>{{ c.new_text }}</b></li>{% endfor %}</ul>
+          {% if my_reg and my_reg.status in ('pending', 'approved') %}
+          <form method="post" action="{{ url_for('volunteer.cancel', registration_id=my_reg.registration_id) }}" class="row tight mt-1" data-confirm="{{ _('confirm_cancel_application') }}">{{ csrf_field() }}
+            <button class="btn btn-ghost btn-xs" type="submit">{{ _('changed_cancel') }}</button><span class="xs muted">{{ _('changed_keep_hint') }}</span></form>
+          {% endif %}</div></div>
       {% endif %}
 
       <div class="prose mt-3">
@@ -118,6 +125,10 @@
       {% endif %}
 
       {% if ev.lat is not none %}
+      {% if changes %}
+      <h3 class="mt-4">{{ _('changes_title') }}</h3>
+      <ul class="change-history">{% for c in changes %}<li><span class="xs muted nowrap">{{ fmt_dt(c.changed_at[:16]) }}</span><span><span class="muted">{{ _('change_field_' ~ c.field) }}:</span> {{ c.old_text }} → <b>{{ c.new_text }}</b></span></li>{% endfor %}</ul>
+      {% endif %}
       <h3 class="mt-4">{{ _('where_on_map') }}</h3>
       <div class="ev-mini-map card"><div id="ev-mini-map" data-lat="{{ ev.lat }}" data-lng="{{ ev.lng }}" data-title="{{ ev.title }}" data-address="{{ ev.address }}"></div></div>
       <div class="row between mt-1"><span class="small muted">{{ icon('map-pin', 14) }} {{ ev.address }}</span>

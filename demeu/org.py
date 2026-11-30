@@ -9,11 +9,13 @@ from werkzeug.security import generate_password_hash
 from . import deeds as DD
 from . import orgreport as OR
 from . import partners as P
+from . import changes as CH
+from . import checkin as CI
 from . import series as SR
 from . import services as S
 from . import trash as T
 from . import vfeedback as VF
-from .core import (IMAGE_EXT, _, audit, duration_hours, form_int, notify,
+from .core import (IMAGE_EXT, _, audit, duration_hours, fmt_time, form_int, notify,
                    now_str, role_required, save_upload)
 from .db import execute, query, scalar, transaction
 from .forms import (Errors, clean, normalize_phone, parse_local_dt,
@@ -334,17 +336,13 @@ def _event_form(ev=None):
                     WHERE event_id=?""", values + (status, now_str(), ev["event_id"]))
                 _sync_shifts(ev["event_id"], shift_rows if f["has_shifts"] else [])
                 _sync_requirements(ev["event_id"], f["doc_skills"])
-                changed = (ev["starts_at"] != values[9] or ev["ends_at"] != values[10] or ev["address"] != values[3]
-                           or ev["city_id"] != values[7])
+                changes = CH.diff(ev, values[9], values[10], values[3], values[7])
                 if status == "published":
                     S.promote_waitlist(ev["event_id"])
                 if status == "published" and ev["status"] == "draft":
                     S.notify_subscribers(ev["event_id"])
-                if changed and ev["status"] == "published":
-                    for r in query("""SELECT v.user_id FROM registrations r JOIN volunteers v USING (volunteer_id)
-                                      WHERE r.event_id=? AND r.status IN ('pending','approved')""", (ev["event_id"],)):
-                        notify(r["user_id"], "n_event_changed", url_for("public.event_detail", event_id=ev["event_id"]),
-                               event=f["title"])
+                if changes and ev["status"] == "published":
+                    CH.record(dict(ev, title=f["title"]), g.user["user_id"], changes)
                 audit("event_updated", "events", ev["event_id"], ev["status"], status)
             flash(_("flash_event_saved"), "success")
             _invite_partners(ev["event_id"], [x for x in f["partner_ids"] if x not in _active_partners(ev)])
@@ -405,9 +403,14 @@ def event_manage(event_id):
                                                    r["shift_start"] or "", r["full_name"]))
     proposal = S.propose_shifts(event_id) if shifts and request.args.get("propose") else {}
     started = ev["starts_at"] <= now_str()
-    tab = request.args.get("tab") or ("attendance" if started and ev["status"] == "published" else "pending")
     partners = P.for_event(event_id)
+    opens = (datetime.strptime(ev["starts_at"], "%Y-%m-%d %H:%M") - timedelta(hours=CI.OPEN_BEFORE_H)).strftime("%Y-%m-%d %H:%M")
+    checkin_open = ev["status"] == "published" and opens <= now_str() <= ev["ends_at"]
+    tab = request.args.get("tab") or ("attendance" if started and ev["status"] == "published"
+                                      else "participants" if checkin_open and not groups["pending"] else "pending")
+    checked_in = scalar("SELECT COUNT(*) FROM registrations WHERE event_id=? AND checked_in_at IS NOT NULL", (event_id,))
     return render_template("org/event_manage.html", ev=ev, groups=groups, tab=tab, started=started,
+                           checkin_open=checkin_open, checked_in=checked_in,
                            my_role=my_role, partners=partners,
                            partner_choices=P.choices(ev["org_id"], g.org["city_id"], event_id) if my_role == "host" else [],
                            partner_open=ev["status"] in ("draft", "published") and not started,
@@ -851,3 +854,34 @@ def partner_remove(partner_id):
     except S.RuleError as e:
         flash(_(e.key, **e.params), "error")
     return redirect(request.referrer or url_for("org.events"))
+
+
+@bp.route("/checkin/<code>", methods=["GET", "POST"])
+@coordinator_only
+def checkin(code):
+    if request.method == "POST":
+        reg, st = CI.check_in(g.coordinator, g.user, code)
+    else:
+        reg = CI.find(code)
+        st = CI.state(g.coordinator, reg)
+    if st == "not_found":
+        reg = None
+    return render_template("org/checkin.html", reg=reg, st=st, code=CI.normalize(code))
+
+
+@bp.route("/events/<int:event_id>/checkin", methods=["POST"])
+@coordinator_only
+def checkin_code(event_id):
+    managed_event(event_id)
+    code = request.form.get("code", "")
+    reg = CI.find(code)
+    if reg and reg["event_id"] != event_id:
+        reg, st = None, "not_found"
+    else:
+        reg, st = CI.check_in(g.coordinator, g.user, code)
+    if st == "done":
+        flash(_("flash_checked_in", name=reg["full_name"]), "success")
+    else:
+        flash(_("checkin_st_" + st, name=reg["full_name"] if reg else "",
+                t=fmt_time(reg["checked_in_at"] or reg["confirmed_at"]) if reg else ""), "error")
+    return redirect(url_for("org.event_manage", event_id=event_id))

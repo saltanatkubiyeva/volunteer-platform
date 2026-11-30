@@ -1224,8 +1224,37 @@ def main():
         note("org@demeu.kz", "n_partner_invite", "/org/events?tab=invites", 20, 0,
              org="Steppe University Volunteer Club", event="Kids Football Tournament")
 
+    today_start = (NOW + timedelta(hours=1)).replace(minute=0)
+    today_id = x("""INSERT INTO events (org_id,coordinator_id,direction_id,city_id,title,summary,description,address,
+         starts_at,ends_at,registration_deadline,max_volunteers,min_age,requires_approval,requirements,provided,
+         status,created_at) VALUES (1,1,?,?,?,?,?,?,?,?,?,12,16,1,?,?,'published',?)""",
+                 (D["ecology"], C["Astana"], "Planting Lilacs on Turan Avenue",
+                  "Plant young lilac bushes along the new walking path on Turan Avenue.",
+                  "The city gave us 80 lilac seedlings for the new walking path on Turan Avenue. We dig the holes, plant "
+                  "the bushes, water them and put up small fences so nobody steps on them. Bring your ticket from the app, "
+                  "the coordinator checks everyone in at the green tent.",
+                  "Astana, Turan Ave 37, green tent near the fountain", dt(today_start), dt(today_start + timedelta(hours=3)),
+                  dt(today_start - timedelta(hours=2)), "Comfortable clothes", "Shovels, gloves, water and snacks",
+                  dt(NOW - timedelta(days=6)))).lastrowid
+    today_busy = """SELECT 1 FROM registrations r JOIN events e USING (event_id) WHERE r.volunteer_id=?
+        AND r.status IN ('pending','approved') AND e.starts_at < ? AND e.ends_at > ?"""
+    codes = iter(["K7M2QX", "R4TN8P", "H9WD3L", "B6YF2V", "Z3JC7S"])
+    for vid in (1024, 1011, 1017, 1003, 1015):
+        if con.execute(today_busy, (vid, dt(today_start + timedelta(hours=3)), dt(today_start))).fetchone():
+            continue
+        x("""INSERT INTO registrations (volunteer_id, event_id, status, applied_at, decided_at, decided_by, checkin_code)
+             VALUES (?, ?, 'approved', ?, ?, 1, ?)""",
+          (vid, today_id, dt(NOW - timedelta(days=4)), dt(NOW - timedelta(days=3)), next(codes)))
+    first = con.execute("""SELECT registration_id FROM registrations WHERE event_id=? AND volunteer_id<>1024
+                           ORDER BY registration_id LIMIT 1""", (today_id,)).fetchone()
+    if first:
+        x("""UPDATE registrations SET status='attended', hours_confirmed=3, confirmed_by=1, confirmed_at=?,
+             checked_in_at=?, checked_in_by=1 WHERE registration_id=?""", (dt(NOW - timedelta(minutes=10)),
+                                                                          dt(NOW - timedelta(minutes=10)), first[0]))
+
     known_points = {
         "Storm Clean-up in Central Park": (51.152770, 71.436240),
+        "Planting Lilacs on Turan Avenue": (51.123580, 71.423450),
         "Tree Planting in the Botanical Garden": (51.108560, 71.416340),
         "Food Parcel Delivery to Families": (51.090590, 71.418020),
         "Insulating Dog Houses for Winter": (51.177450, 71.540210),

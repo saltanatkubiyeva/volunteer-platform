@@ -59,6 +59,14 @@
   <div class="stat"><div class="num">{{ fmt_hours(groups.participants|selectattr('status','equalto','attended')|sum(attribute='hours_confirmed')) }}</div><div class="lbl">{{ _('hours_col') }}</div></div>
 </div>
 
+{% if checkin_open %}
+<form method="post" action="{{ url_for('org.checkin_code', event_id=ev.event_id) }}" class="card card-pad checkin-box mb-3">{{ csrf_field() }}
+  <div class="grow"><b>{{ icon('check-circle', 16) }} {{ _('checkin_box_title') }}</b>
+    <div class="xs muted">{{ _('checkin_box_hint', n=checked_in, total=groups.participants|length) }}</div></div>
+  <input class="input checkin-input" name="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABC 123" aria-label="{{ _('ticket_code') }}" required>
+  <button class="btn btn-dark">{{ _('checkin_btn') }}</button>
+</form>
+{% endif %}
 <nav class="tabs">
   <a class="{{ 'on' if tab == 'pending' }}" href="?tab=pending">{{ _('tab_applications') }} <span class="n">{{ groups.pending|length }}</span></a>
   <a class="{{ 'on' if tab == 'participants' }}" href="?tab=participants">{{ _('tab_participants') }} <span class="n">{{ groups.participants|length }}</span></a>
@@ -128,7 +136,7 @@
           <div class="xs muted mt-1">{{ _('wish') }}: {{ _('all_shifts') if r.prefers_all_shifts else (r.pref_title or _('no_preference')) }}</div>
           {% else %}<span class="small">{{ _('all_shifts') if r.all_shifts else (r.shift_title or '—') }}</span>{% endif %}
         </td>{% endif %}
-        <td>{{ status(r.status) }}</td>{% if started %}<td class="num">{{ fmt_hours(r.hours_confirmed) if r.hours_confirmed else '—' }}</td>{% endif %}
+        <td>{{ status(r.status) }}{% if r.checked_in_at %}<div class="xs muted mt-1 nowrap">{{ icon('check', 12) }} {{ _('checked_in_at', t=fmt_time(r.checked_in_at)) }}</div>{% endif %}</td>{% if started %}<td class="num">{{ fmt_hours(r.hours_confirmed) if r.hours_confirmed else '—' }}</td>{% endif %}
         <td class="nowrap">
           {% if r.status == 'approved' and ev.status == 'published' and not finished %}
           <form method="post" action="{{ url_for('org.team_lead', registration_id=r.registration_id) }}">{{ csrf_field() }}
@@ -174,7 +182,7 @@
           {% set h = duration_hours(r.shift_start, r.shift_end) if r.shift_id and not r.all_shifts else hours %}
           <td><input class="input hours-input" type="number" step="0.5" min="0.5" max="{{ h }}" name="hours_{{ r.registration_id }}" value="{{ fmt_hours(r.hours_confirmed) if r.hours_confirmed else fmt_hours(h) }}" aria-label="{{ _('hours_col') }}">
             {% if shifts %}<div class="xs muted mt-1">{{ _('all_shifts') if r.all_shifts else (r.shift_title ~ ' · ' ~ fmt_time(r.shift_start) ~ '–' ~ fmt_time(r.shift_end) if r.shift_id else _('not_assigned')) }}</div>{% endif %}</td>
-          <td>{{ status(r.status) }}</td></tr>
+          <td>{{ status(r.status) }}{% if r.checked_in_at %}<div class="xs muted mt-1 nowrap">{{ icon('check', 12) }} {{ _('checked_in_at', t=fmt_time(r.checked_in_at)) }}</div>{% endif %}</td></tr>
       {% endfor %}</tbody></table></div>
     <div class="row mt-2"><button class="btn btn-dark">{{ icon('check', 16) }} {{ _('save_attendance') }}</button>
       <span class="xs muted">{{ _('audit_note') }}</span></div>

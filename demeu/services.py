@@ -325,7 +325,7 @@ def decide(coordinator, registration_id, approve, note=None):
             FR.on_joined(reg["volunteer_id"], reg["event_id"])
 
 
-def mark_attendance(coordinator, registration_id, attended, hours=None):
+def mark_attendance(coordinator, registration_id, attended, hours=None, early=False):
     with transaction():
         reg = query("""SELECT r.*, e.title, e.org_id, e.starts_at, e.ends_at, e.status AS ev_status,
                               v.user_id AS vol_user, sh.starts_at AS shift_start, sh.ends_at AS shift_end
@@ -340,7 +340,7 @@ def mark_attendance(coordinator, registration_id, attended, hours=None):
             raise RuleError("rule_not_participant")
         if reg["ev_status"] == "cancelled":
             raise RuleError("rule_not_open")
-        if reg["starts_at"] > now_str():
+        if reg["starts_at"] > now_str() and not early:
             raise RuleError("rule_not_started")
         if attended:
             limit = duration_hours(reg["shift_start"] or reg["starts_at"], reg["shift_end"] or reg["ends_at"])

@@ -329,6 +329,7 @@ NOTIF_STYLES = [
     ("n_event_cancelled", "ban", "bad"),
     ("n_coord_cancelled", "ban", "bad"),
     ("n_event_changed", "pencil", "new"),
+    ("n_event_updated", "pencil", "warn"),
     ("n_welcome", "smile", "new"),
     ("n_password", "lock", "new"),
     ("n_report", "flag", "new"),

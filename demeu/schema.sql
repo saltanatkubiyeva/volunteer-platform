@@ -153,6 +153,9 @@ CREATE TABLE registrations (
     prefers_all_shifts INTEGER NOT NULL DEFAULT 0 CHECK (prefers_all_shifts IN (0,1)),
     shift_id        INTEGER REFERENCES event_shifts(shift_id) ON DELETE SET NULL,
     all_shifts      INTEGER NOT NULL DEFAULT 0 CHECK (all_shifts IN (0,1)),
+    checkin_code    TEXT,
+    checked_in_at   TEXT,
+    checked_in_by   INTEGER REFERENCES coordinators(coordinator_id) ON DELETE SET NULL,
     UNIQUE (volunteer_id, event_id),
     CHECK (status <> 'attended' OR hours_confirmed IS NOT NULL)
 );
@@ -568,3 +571,16 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
     applied_at   TEXT NOT NULL,
     duration_ms  INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE UNIQUE INDEX ux_registrations_checkin ON registrations(checkin_code);
+
+CREATE TABLE event_changes (
+    change_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id    INTEGER NOT NULL REFERENCES events(event_id) ON DELETE CASCADE,
+    field       TEXT NOT NULL CHECK (field IN ('date', 'time', 'address', 'city')),
+    old_value   TEXT,
+    new_value   TEXT,
+    changed_by  INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    changed_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX idx_event_changes_event ON event_changes(event_id, changed_at);

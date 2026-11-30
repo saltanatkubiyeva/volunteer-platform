@@ -1,0 +1,21 @@
+{% extends "org/_layout.html" %}
+{% from "partials/macros.html" import avatar %}
+{% block title %}{{ _('checkin_title') }}{% endblock %}
+{% block cab %}
+<div class="cab-head"><div><h1>{{ _('checkin_title') }}</h1></div></div>
+<div class="card card-pad checkin-card">
+  {% if reg %}
+  <div class="row">{{ avatar(reg.avatar_path, reg.full_name, 'lg') }}<div class="grow"><b class="checkin-name">{{ reg.full_name }}</b>
+    <div class="small muted">{{ reg.title }} · {{ fmt_date(reg.starts_at, True) }}, {{ fmt_time(reg.shift_start or reg.starts_at) }}–{{ fmt_time(reg.shift_end or reg.ends_at) }}{% if reg.shift_title %} · {{ reg.shift_title }}{% endif %}</div>
+    <div class="xs muted mono mt-1">{{ code }}</div></div></div>
+  {% endif %}
+  {% if st == 'done' %}
+    <div class="checkin-result ok">{{ icon('check-circle', 28) }}<div><b>{{ _('checkin_done') }}</b><p class="small mb-0">{{ _('checkin_done_hours', h=fmt_hours(reg.hours_confirmed)) }}</p></div></div>
+  {% elif st == 'ok' %}
+    <form method="post" class="mt-3">{{ csrf_field() }}<button class="btn btn-primary btn-lg btn-block">{{ icon('check', 18) }} {{ _('checkin_btn') }}</button></form>
+  {% else %}
+    <div class="checkin-result bad">{{ icon('alert', 24) }}<div><b>{{ _('checkin_st_' ~ st, name=reg.full_name if reg else '', t=fmt_time(reg.checked_in_at or reg.confirmed_at) if reg else '') }}</b></div></div>
+  {% endif %}
+  {% if reg %}<a class="btn btn-ghost btn-block mt-2" href="{{ url_for('org.event_manage', event_id=reg.event_id, tab='attendance' if st in ('done', 'already') else none) }}">{{ _('checkin_open_event') }}</a>{% endif %}
+</div>
+{% endblock %}

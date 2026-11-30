@@ -3,6 +3,8 @@ from datetime import date, datetime
 from flask import (Blueprint, abort, flash, g, redirect, render_template,
                    request, url_for)
 
+from . import checkin as CI
+from . import qr as QR
 from . import friends as FR
 from . import reviews as RV
 from . import services as S
@@ -27,11 +29,25 @@ REG_SELECT = """SELECT r.*, e.title, e.starts_at, e.ends_at, e.address, e.status
     LEFT JOIN feedback f ON f.registration_id = r.registration_id"""
 
 
+def _tickets(vid):
+    rows = query(CI.ROW + """ WHERE r.volunteer_id=? AND e.status='published' AND e.deleted_at IS NULL
+        AND COALESCE(sh.ends_at, e.ends_at) >= ? AND (r.status='approved' OR (r.status='attended' AND r.checked_in_at IS NOT NULL))
+        ORDER BY COALESCE(sh.starts_at, e.starts_at)""", (vid, now_str()))
+    return [dict(r, state=CI.ticket_state(r), opens=CI.window(r)[0]) for r in rows]
+
+
 @bp.context_processor
 def friend_badge():
     if not g.get("volunteer"):
         return {}
-    return dict(friend_requests=FR.incoming_count(g.volunteer["volunteer_id"]))
+    open_now = sum(1 for t in _tickets(g.volunteer["volunteer_id"]) if t["state"] == "open")
+    return dict(friend_requests=FR.incoming_count(g.volunteer["volunteer_id"]), tickets_open=open_now)
+
+
+@bp.route("/tickets")
+@volunteer_only
+def tickets():
+    return render_template("volunteer/tickets.html", tickets=_tickets(g.volunteer["volunteer_id"]))
 
 
 @bp.route("/friends")
@@ -141,6 +157,19 @@ def dashboard():
                            recommended=recommended, rec_other_cities=rec_other_cities, my_city=city_row, stats=S.volunteer_stats(vid), age=age,
                            consent=S.consent_status(vid), notifications=notifications,
                            profile_missing=profile_missing)
+
+
+@bp.route("/applications/<int:registration_id>/ticket")
+@volunteer_only
+def ticket(registration_id):
+    reg = query(CI.ROW + " WHERE r.registration_id=? AND r.volunteer_id=?",
+                (registration_id, g.volunteer["volunteer_id"]), one=True)
+    if not reg or reg["status"] not in ("approved", "attended") or reg["ev_status"] == "cancelled":
+        abort(404)
+    code = CI.ensure_code(registration_id)
+    url = CI.ticket_url(code)
+    return render_template("volunteer/ticket.html", reg=reg, code=code, url=url, qr=QR.svg(url),
+                           state=CI.ticket_state(reg), opens=CI.window(reg)[0])
 
 
 @bp.route("/applications")

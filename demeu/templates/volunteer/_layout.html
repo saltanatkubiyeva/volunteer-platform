@@ -8,6 +8,7 @@
       <div class="who">{{ avatar(g.volunteer.avatar_path, g.volunteer.full_name) }}<div><b>{{ g.volunteer.full_name }}</b><span class="xs muted">{{ _('role_volunteer') }}</span></div></div>
       <a class="{{ 'on' if ep == 'volunteer.dashboard' }}" href="{{ url_for('volunteer.dashboard') }}">{{ icon('dashboard') }} {{ _('overview') }}</a>
       <a class="{{ 'on' if ep == 'volunteer.applications' }}" href="{{ url_for('volunteer.applications') }}">{{ icon('clipboard-check') }} {{ _('my_applications') }}</a>
+      <a class="{{ 'on' if ep in ('volunteer.tickets', 'volunteer.ticket') }}" href="{{ url_for('volunteer.tickets') }}">{{ icon('ticket') }} {{ _('tickets') }}{% if tickets_open %}<span class="badge">{{ tickets_open }}</span>{% endif %}</a>
       <a href="{{ url_for('public.events') }}">{{ icon('search') }} {{ _('find_event') }}</a>
       <a class="{{ 'on' if ep == 'volunteer.friends' }}" href="{{ url_for('volunteer.friends') }}">{{ icon('users') }} {{ _('friends') }}{% if friend_requests %}<span class="badge">{{ friend_requests }}</span>{% endif %}</a>
       <a class="{{ 'on' if ep == 'volunteer.documents' }}" href="{{ url_for('volunteer.documents') }}">{{ icon('file-text') }} {{ _('my_documents') }}</a>
