@@ -1146,5 +1146,18 @@ class FlowTest(unittest.TestCase):
         self.assertIn("Resolved", org.get("/support/").get_data(as_text=True))
         self.assertIn("Report a problem", self.client("volunteer@demeu.kz").get("/me/applications?tab=history").get_data(as_text=True))
 
+    def test_review_form_on_event_and_org_pages(self):
+        vol = self.client("volunteer@demeu.kz")
+        vol.get("/lang/en")
+        row = self.sql("""SELECT r.registration_id, e.event_id, e.org_id FROM registrations r JOIN events e USING (event_id)
+            LEFT JOIN feedback f USING (registration_id) WHERE r.volunteer_id=1024 AND r.status='attended'
+            AND f.feedback_id IS NULL ORDER BY e.starts_at DESC LIMIT 1""")[0]
+        action = f"/me/applications/{row['registration_id']}/feedback"
+        self.assertIn(action, vol.get(f"/events/{row['event_id']}").get_data(as_text=True))
+        self.assertIn(action, vol.get(f"/organizations/{row['org_id']}").get_data(as_text=True))
+        self.assertNotIn(action, self.client().get(f"/events/{row['event_id']}").get_data(as_text=True))
+        self.post(vol, action, {"rating": 5, "comment": "Clear tasks and a friendly team."})
+        self.assertNotIn(action, vol.get(f"/events/{row['event_id']}").get_data(as_text=True))
+
 if __name__ == "__main__":
     unittest.main()

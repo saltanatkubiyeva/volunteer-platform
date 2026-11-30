@@ -148,3 +148,15 @@ src="{{ cover_url(ev, w) }}" onerror="this.onerror=null;this.src='{{ fallback_ur
         </div>
       </div>
 {%- endmacro %}
+
+{% macro review_form(reg_id, label=None) -%}
+<form class="review-form" method="post" action="{{ url_for('volunteer.feedback', registration_id=reg_id) }}">
+  {{ csrf_field() }}
+  <div class="review-form-top"><b class="small">{{ label or _('rate_event') }}</b>
+    <div class="stars" role="radiogroup" aria-label="{{ _('rating') }}">
+      {% for s in range(5, 0, -1) %}<input type="radio" id="s{{ reg_id }}-{{ s }}" name="rating" value="{{ s }}" required><label for="s{{ reg_id }}-{{ s }}">{{ icon('star') }}</label>{% endfor %}</div></div>
+  <div class="review-form-row">
+    <input class="input" name="comment" maxlength="600" placeholder="{{ _('feedback_placeholder') }}" aria-label="{{ _('feedback_placeholder') }}">
+    <button class="btn btn-dark btn-sm">{{ _('send_feedback') }}</button></div>
+</form>
+{%- endmacro %}

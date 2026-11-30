@@ -1463,4 +1463,8 @@ T = {
     "sup_tpl_bug": ('Thank you for the report! We reproduced the problem and passed it to the developers. We will write here when it is fixed.', 'Спасибо, что написали! Мы воспроизвели проблему и передали разработчикам. Напишем сюда, когда исправим.', 'Хабарлағаныңызға рахмет! Мәселені қайталап көрдік және әзірлеушілерге бердік. Түзеткенде осында жазамыз.'),
     "sup_tpl_more_info_label": ('Need more details', 'Нужны подробности', 'Толығырақ керек'),
     "sup_tpl_more_info": ('Hello! Please tell us a bit more: which page you were on, what you clicked and what you saw. A screenshot would help a lot.', 'Здравствуйте! Расскажите, пожалуйста, подробнее: на какой странице вы были, что нажали и что увидели. Очень поможет скриншот.', 'Сәлеметсіз бе! Толығырақ айтыңызшы: қай бетте болдыңыз, нені бастыңыз және не көрдіңіз. Скриншот көп көмектеседі.'),
+    "review_your_turn": ('You took part — rate the event:', 'Вы участвовали — оцените ивент:', 'Сіз қатыстыңыз — іс-шараны бағалаңыз:'),
+    "review_rate_event": ('Rate “{event}”:', 'Оцените «{event}»:', '«{event}» бағалаңыз:'),
+    "review_mine_pending": ('Your review is being checked by a moderator and will appear soon.', 'Ваш отзыв проверяет модератор, скоро он появится.', 'Пікіріңізді модератор тексеруде, жақында пайда болады.'),
+    "reviews_who_can": ('Volunteers who took part in its events can leave a review.', 'Оставить отзыв могут волонтёры, которые участвовали в её ивентах.', 'Оның іс-шараларына қатысқан еріктілер пікір қалдыра алады.'),
 }

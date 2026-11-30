@@ -1,5 +1,5 @@
 {% extends "volunteer/_layout.html" %}
-{% from "partials/macros.html" import status, cover_url, cover_attrs, rating, empty %}
+{% from "partials/macros.html" import status, cover_url, cover_attrs, rating, empty, review_form %}
 {% block title %}{{ _('my_applications') }}{% endblock %}
 {% block cab %}
 <div class="cab-head"><div><h1>{{ _('my_applications') }}</h1></div></div>
@@ -58,14 +58,7 @@
   </div>
 </div>
 {% if r.status == 'attended' and not r.my_rating and tab == 'history' %}
-<form class="card card-pad" method="post" action="{{ url_for('volunteer.feedback', registration_id=r.registration_id) }}" style="margin:-4px 0 12px;border-top-left-radius:0;border-top-right-radius:0;background:var(--mint)">
-  {{ csrf_field() }}
-  <div class="row"><span class="small"><b>{{ _('rate_event') }}</b></span>
-    <div class="stars" role="radiogroup" aria-label="{{ _('rating') }}">
-      {% for s in range(5, 0, -1) %}<input type="radio" id="s{{ r.registration_id }}-{{ s }}" name="rating" value="{{ s }}" required><label for="s{{ r.registration_id }}-{{ s }}">{{ icon('star') }}</label>{% endfor %}</div>
-    <input class="input grow" name="comment" maxlength="600" placeholder="{{ _('feedback_placeholder') }}" style="height:38px;min-width:200px">
-    <button class="btn btn-dark btn-sm">{{ _('send_feedback') }}</button></div>
-</form>
+<div class="card card-pad review-attach">{{ review_form(r.registration_id) }}</div>
 {% endif %}
 {% else %}
   {% if not waiting %}{{ empty('clipboard-check', _('no_apps_' ~ tab), _('no_apps_text'), url_for('public.events'), _('find_event')) }}{% endif %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import cover_url, cover_attrs, dir_tag, org_logo, avatar, rating, status, event_card %}
+{% from "partials/macros.html" import cover_url, cover_attrs, dir_tag, org_logo, avatar, rating, status, event_card, review_form %}
 {% block title %}{{ ev.title }}{% endblock %}
 {% block head %}{% if ev.lat is not none %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">{% endif %}{% endblock %}
 {% from "partials/report.html" import report_button, review_report with context %}
@@ -173,8 +173,11 @@
       </div>
       {% endif %}
 
+      {% if reviews or can_review or my_review %}
+      <h3 class="mt-4" id="reviews">{{ _('reviews') }} <span class="muted small">({{ reviews|length }})</span></h3>
+      {% if can_review %}<div class="card card-pad review-attach">{{ review_form(my_reg.registration_id, _('review_your_turn')) }}</div>
+      {% elif my_review and my_review.status == 'pending' %}<div class="alert alert-warn mb-2">{{ icon('hourglass') }}<div class="small">{{ _('review_mine_pending') }}</div></div>{% endif %}
       {% if reviews %}
-      <h3 class="mt-4">{{ _('reviews') }} <span class="muted small">({{ reviews|length }})</span></h3>
       <div class="card card-pad">
         {% for r in reviews %}
         <div class="review"><div class="head">{{ avatar(r.avatar_path, r.full_name, 'sm') }}<b class="small">{{ r.full_name }}</b>{{ rating(r.rating) }}
@@ -182,6 +185,7 @@
           {% if r.comment %}<p class="small mb-0">{{ r.comment }}</p>{% endif %}</div>
         {% endfor %}
       </div>
+      {% endif %}
       {% endif %}
     </div>
 

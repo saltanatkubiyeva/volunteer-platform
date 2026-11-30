@@ -310,12 +310,7 @@ T = {
     "events_col": ("Events", "Ивенты", "Іс-шаралар"),
     "people_col": ("People", "Люди", "Адамдар"),
     "hours_col": ("Hours", "Часы", "Сағат"),
-    "reports_method_note": ("Hours are counted when a coordinator marks the volunteer as present; attendance = attended ÷ (attended + no-show).",
-                            "Часы учитываются, когда координатор отмечает волонтёра присутствующим; явка = пришли ÷ (пришли + не пришли).",
-                            "Сағат үйлестіруші еріктіні қатысты деп белгілегенде есептеледі; келу деңгейі = келгендер ÷ (келгендер + келмегендер)."),
-
-    "about_eyebrow": ("Our mission", "Наша миссия", "Біздің миссия"),
-    "about_title": ("Make helping easy and visible", "Сделать помощь простой и заметной", "Көмекті қарапайым әрі көрнекі ету"),
+    "about_title": ('Make helping easy and visible', 'Сделать помощь простой и заметной', 'Көмек көрсетуді оңай әрі нәтижелі ету'),
     "about_lead": ("DEMEU is one place where volunteers of Kazakhstan find trusted events, and organizations find reliable people — with every hour confirmed.",
                    "DEMEU — единое место, где волонтёры Казахстана находят надёжные ивенты, а организации — ответственных людей, и каждый час подтверждён.",
                    "DEMEU — Қазақстан еріктілері сенімді іс-шараларды, ал ұйымдар жауапты адамдарды табатын бірыңғай орын, әр сағат расталған."),

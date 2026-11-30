@@ -263,7 +263,10 @@ def event_detail(event_id):
         JOIN registrations r USING (registration_id)
         JOIN volunteers v USING (volunteer_id) WHERE r.event_id=? AND f.is_hidden=0 ORDER BY f.created_at DESC""",
                     (event_id,))
+    my_review = query("SELECT * FROM feedback WHERE registration_id=?", (my_reg["registration_id"],), one=True) if my_reg else None
+    can_review = bool(my_reg and my_reg["status"] == "attended" and not my_review)
     return render_template("public/event_detail.html", ev=ev, my_reg=my_reg, reason=reason, consent=consent,
+                           my_review=my_review, can_review=can_review,
                            changes=changes, my_changes=my_changes,
                            participants=participants, coordinator=coordinator, similar=similar,
                            reviews=reviews, own_org=own_org, wait_pos=wait_pos, team=team,
@@ -423,8 +426,15 @@ def organization_profile(org_id):
     reviews = query(f"""SELECT f.*, v.full_name, v.avatar_path, v.user_id AS author_id, e.title, e.event_id FROM feedback f
         JOIN registrations r USING (registration_id) JOIN volunteers v USING (volunteer_id) JOIN events e USING (event_id)
         WHERE {PT.INVOLVED} AND f.is_hidden=0 ORDER BY f.created_at DESC LIMIT 10""", (org_id,))
+    to_review = []
+    if g.get("volunteer"):
+        to_review = query(f"""SELECT r.registration_id, e.title, e.starts_at, e.event_id FROM registrations r
+            JOIN events e USING (event_id) LEFT JOIN feedback f USING (registration_id)
+            WHERE {PT.INVOLVED} AND r.volunteer_id=? AND r.status='attended' AND f.feedback_id IS NULL
+            ORDER BY e.starts_at DESC LIMIT 3""", (org_id, g.volunteer["volunteer_id"]))
     team = query("SELECT full_name, position FROM coordinators WHERE org_id=? ORDER BY is_owner DESC, full_name", (org_id,))
     return render_template("public/organization_profile.html", o=o, upcoming=upcoming, past=past, reviews=reviews,
+                           to_review=to_review,
                            my_review_reports=_my_review_reports(),
                            can_report=C.can_report(g.user, C.target(org_id=org_id)),
                            team=team, stats=S.org_stats(org_id), dirs=org_directions([org_id]).get(org_id, []),

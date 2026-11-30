@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import org_logo, dir_tag, event_card, avatar, rating, status, empty %}
+{% from "partials/macros.html" import org_logo, dir_tag, event_card, avatar, rating, status, empty, review_form %}
 {% block title %}{{ o.name }}{% endblock %}
 {% from "partials/report.html" import report_button, review_report with context %}
 {% block content %}
@@ -7,7 +7,7 @@
 <div class="wrap">
   <div class="profile-head">
     <div class="profile-bar">
-      <span style="background:#fff;border-radius:28px;padding:6px;box-shadow:var(--sh-1)">{{ org_logo(o, 'lg') }}</span>
+      <span class="op-logo">{{ org_logo(o, 'lg') }}</span>
       <div class="info">
         <h1>{{ o.name }} {% if o.status == 'verified' %}<span class="verified" title="{{ _('st_verified') }}">{{ icon('shield-check', 24) }}</span>{% endif %}</h1>
         <div class="meta"><span>{{ icon('briefcase', 15) }}{{ _('orgtype_' ~ o.org_type) }}</span><span>{{ icon('map-pin', 15) }}{{ loc(o, 'city_name') }}</span>
@@ -47,6 +47,7 @@
       {% endif %}
 
       <h3 class="mt-4">{{ _('reviews') }} <span class="muted small">({{ stats.reviews }})</span></h3>
+      {% for t in to_review %}<div class="card card-pad review-attach">{{ review_form(t.registration_id, _('review_rate_event', event=t.title)) }}</div>{% endfor %}
       {% if reviews %}
       <div class="card card-pad">
         {% for r in reviews %}
@@ -55,7 +56,7 @@
           <a class="xs muted" href="{{ url_for('public.event_detail', event_id=r.event_id) }}">{{ r.title }} · {{ fmt_date(r.created_at) }}</a></div>
         {% endfor %}
       </div>
-      {% else %}<p class="muted">{{ _('no_reviews') }}</p>{% endif %}
+      {% else %}<p class="muted">{{ _('no_reviews') }}{% if not to_review %} {{ _('reviews_who_can') }}{% endif %}</p>{% endif %}
     </div>
     <aside class="detail-aside">
       <div class="card card-pad">
