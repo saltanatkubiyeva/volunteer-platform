@@ -84,6 +84,8 @@ def restore_backup(db_path, name):
     src.close()
     dst.close()
     upgrade_db(db_path, os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql"))
+    from .migrations import migrate
+    migrate(db_path, backup=False)
     prune(db_path)
     return safety
 

@@ -6,6 +6,7 @@ from flask import Flask, g, render_template, request, session
 
 from . import core
 from .db import close_db, upgrade_db
+from .migrations import migrate
 from .icons import icon, logo_mark
 from . import announcements, photos
 
@@ -42,6 +43,7 @@ def create_app(test_config=None):
     app.teardown_appcontext(close_db)
     if os.path.exists(app.config["DATABASE"]):
         upgrade_db(app.config["DATABASE"], os.path.join(os.path.dirname(__file__), "schema.sql"))
+        migrate(app.config["DATABASE"])
 
     @app.before_request
     def before():

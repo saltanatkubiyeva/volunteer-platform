@@ -961,5 +961,13 @@ class FlowTest(unittest.TestCase):
         page = org.get(f"/org/events/{eid}/edit").get_data(as_text=True)
         self.assertIn('name="partner_orgs" value="6" checked disabled', page)
 
+    def test_admin_database_page(self):
+        admin = self.client("admin@demeu.kz")
+        admin.get("/lang/en")
+        page = admin.get("/admin/database").get_data(as_text=True)
+        self.assertIn("001_baseline.sql", page)
+        self.assertIn("Database version", page)
+        self.assertEqual(self.sql("SELECT MAX(version) FROM schema_migrations")[0][0], "001")
+
 if __name__ == "__main__":
     unittest.main()

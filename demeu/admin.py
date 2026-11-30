@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash
 
 from . import announcements as A
 from . import backups as B
+from . import migrations as MG
 from . import complaints as C
 from . import photoreports as P
 from . import trash as T
@@ -502,6 +503,66 @@ def backup_restore():
         audit("backup_restored", "backups", None, old=safety, new=name)
     flash(_("flash_backup_restored", name=name, safety=safety), "success")
     return redirect(url_for("admin.backups"))
+
+
+@bp.route("/database")
+@admin_only
+def database():
+    conn = MG.connect(current_app.config["DATABASE"])
+    try:
+        rows = MG.status(conn)
+        version = MG.current_version(conn)
+        sizes = MG.table_sizes(conn)
+    finally:
+        conn.close()
+    last = next((r for r in reversed(rows) if r["state"] in ("applied", "changed")), None)
+    return render_template("admin/database.html", rows=list(reversed(rows)), version=version, sizes=sizes,
+                           pending=[r for r in rows if r["state"] == "pending"],
+                           changed=[r for r in rows if r["state"] in ("changed", "missing")],
+                           can_rollback=bool(last and last["down"] and last["version"] != "001"),
+                           db_size=os.path.getsize(current_app.config["DATABASE"]))
+
+
+def _migration_action(action):
+    db_path = current_app.config["DATABASE"]
+    close_db()
+    try:
+        name = B.create_backup(db_path, "migrate")
+        conn = MG.connect(db_path)
+        try:
+            if action == "apply":
+                done = MG.pending(conn)
+                for m in done:
+                    MG.apply_one(conn, m)
+                result = ", ".join(m["version"] for m in done)
+            else:
+                m = MG.rollback_last(conn)
+                result = m["version"] if m else ""
+        finally:
+            conn.close()
+    except MG.MigrationError as e:
+        flash(_("flash_migration_failed", v=e.version, error=e.detail), "error")
+        return redirect(url_for("admin.database"))
+    except (OSError, RuntimeError, sqlite3.Error):
+        flash(_("flash_backup_failed"), "error")
+        return redirect(url_for("admin.database"))
+    if result:
+        audit("migration_" + ("applied" if action == "apply" else "rolled_back"), "schema_migrations", None,
+              None, f"{result} (backup {name})")
+        flash(_("flash_migration_applied" if action == "apply" else "flash_migration_rolled_back", v=result), "success")
+    return redirect(url_for("admin.database"))
+
+
+@bp.route("/database/apply", methods=["POST"])
+@admin_only
+def database_apply():
+    return _migration_action("apply")
+
+
+@bp.route("/database/rollback", methods=["POST"])
+@admin_only
+def database_rollback():
+    return _migration_action("rollback")
 
 
 @bp.route("/backups/<name>/download")

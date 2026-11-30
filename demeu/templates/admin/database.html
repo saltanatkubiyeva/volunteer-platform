@@ -1,0 +1,40 @@
+{% extends "admin/_layout.html" %}
+{% block title %}{{ _('adm_database') }}{% endblock %}
+{% block admin %}
+<div class="cab-head">
+  <div><h1>{{ _('adm_database') }}</h1></div>
+  <div class="row tight">
+    {% if pending %}
+    <form method="post" action="{{ url_for('admin.database_apply') }}">{{ csrf_field() }}
+      <button class="btn btn-primary" type="submit">{{ icon('upload', 16) }} {{ _('db_apply', n=pending|length) }}</button></form>
+    {% endif %}
+    {% if can_rollback %}
+    <form method="post" action="{{ url_for('admin.database_rollback') }}" class="inline-form" data-confirm="{{ _('db_rollback_confirm', v=version) }}">{{ csrf_field() }}
+      <button class="btn btn-ghost" type="submit">{{ icon('rotate-ccw', 16) }} {{ _('db_rollback') }}</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="grid grid-3 mb-3">
+  <div class="stat dark"><div class="num">{{ version or '—' }}</div><div class="lbl">{{ _('db_version') }}</div></div>
+  <div class="stat"><div class="num">{{ pending|length }}</div><div class="lbl">{{ _('db_pending') }}</div></div>
+  <div class="stat"><div class="num">{{ (db_size / 1024)|round|int }} KB</div><div class="lbl">{{ _('backup_db_size') }} · {{ sizes|length }} {{ _('db_tables') }}</div></div>
+</div>
+{% for r in changed %}
+<div class="alert alert-warn mb-2">{{ icon('alert') }}<div>{{ _('db_changed_' ~ r.state, v=r.version, name=r.name) }}</div></div>
+{% endfor %}
+<h3 class="mb-1">{{ _('db_migrations') }}</h3>
+<div class="table-wrap mb-3"><table class="table">
+  <thead><tr><th>{{ _('db_col_version') }}</th><th>{{ _('db_col_name') }}</th><th>{{ _('db_col_state') }}</th><th>{{ _('db_col_applied') }}</th><th class="num">{{ _('db_col_time') }}</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td class="mono">{{ r.version }}</td>
+      <td><span class="small">{{ r.name|replace('_', ' ') }}</span>{% if r.file %}<div class="xs muted mono">{{ r.file }}</div>{% endif %}</td>
+      <td><span class="tag {{ {'applied': 'tone-lime', 'pending': 'tone-butter', 'changed': 'tone-rose', 'missing': 'tone-rose'}[r.state] }}">{{ _('db_state_' ~ r.state) }}</span></td>
+      <td class="small nowrap">{{ r.applied_at or '—' }}</td>
+      <td class="num small">{{ r.duration_ms if r.duration_ms is not none else '—' }}{% if r.duration_ms is not none %} ms{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div>
+<details class="db-tables">
+  <summary>{{ _('db_table_sizes') }} {{ icon('chevron-down', 16) }}</summary>
+  <div class="db-sizes">{% for name, n in sizes %}<div><span class="mono">{{ name }}</span><b>{{ n }}</b></div>{% endfor %}</div>
+</details>
+<p class="xs muted mt-2">{{ icon('info', 12) }} {{ _('db_hint') }}</p>
+{% endblock %}

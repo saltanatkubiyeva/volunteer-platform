@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from werkzeug.security import generate_password_hash
 
 from demeu.db import SKILLS as SKILL_TYPES
+from demeu.migrations import mark_all_applied
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.environ.get("DEMEU_DB") or os.path.join(BASE, "instance", "demeu.db")
@@ -320,6 +321,7 @@ def main():
     con.execute("PRAGMA foreign_keys = ON")
     with open(SCHEMA, encoding="utf-8") as f:
         con.executescript(f.read())
+    mark_all_applied(con)
     x = con.execute
     pw = generate_password_hash(PASSWORD)
 

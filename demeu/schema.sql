@@ -560,3 +560,11 @@ CREATE VIEW IF NOT EXISTS org_events AS
     SELECT event_id, org_id, 'host' AS role FROM events
     UNION ALL
     SELECT event_id, org_id, 'partner' AS role FROM event_partners WHERE status = 'accepted';
+
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version      TEXT PRIMARY KEY,
+    name         TEXT NOT NULL,
+    checksum     TEXT NOT NULL,
+    applied_at   TEXT NOT NULL,
+    duration_ms  INTEGER NOT NULL DEFAULT 0
+);
