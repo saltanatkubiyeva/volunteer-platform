@@ -1159,5 +1159,24 @@ class FlowTest(unittest.TestCase):
         self.post(vol, action, {"rating": 5, "comment": "Clear tasks and a friendly team."})
         self.assertNotIn(action, vol.get(f"/events/{row['event_id']}").get_data(as_text=True))
 
+    def test_theme_switch(self):
+        guest = self.client()
+        self.assertIn('data-theme="light"', guest.get("/").get_data(as_text=True))
+        guest.get("/theme/dark")
+        page = guest.get("/").get_data(as_text=True)
+        self.assertIn('data-theme="dark" class="dark"', page)
+        guest.get("/theme/purple")
+        self.assertIn('data-theme="dark"', guest.get("/").get_data(as_text=True))
+        vol = self.client("volunteer@demeu.kz")
+        self.post(vol, "/settings", {"action": "theme", "theme": "system"})
+        self.assertEqual(self.sql("SELECT theme FROM users WHERE email='volunteer@demeu.kz'")[0][0], "system")
+        again = self.client("volunteer@demeu.kz")
+        self.assertIn('data-theme="system"', again.get("/").get_data(as_text=True))
+        r = again.post("/theme/dark", headers={"X-CSRF-Token": re.search(r'name="csrf-token" content="([^"]+)"',
+                                                                          again.get("/").get_data(as_text=True)).group(1)})
+        self.assertEqual(r.status_code, 204)
+        self.assertEqual(self.sql("SELECT theme FROM users WHERE email='volunteer@demeu.kz'")[0][0], "dark")
+        self.client("volunteer@demeu.kz").get("/theme/light")
+
 if __name__ == "__main__":
     unittest.main()

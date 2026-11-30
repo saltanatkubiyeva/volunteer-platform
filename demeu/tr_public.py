@@ -449,4 +449,10 @@ T = {
     "error_500_title": ("Something went wrong", "Что-то пошло не так", "Бірдеңе дұрыс болмады"),
     "error_500_text": ("We already know about it. Please try again in a minute.", "Мы уже знаем об ошибке. Попробуйте через минуту.",
                        "Біз қате туралы білеміз. Бір минуттан кейін қайталап көріңіз."),
+    "theme_toggle": ('Light or dark theme', 'Светлая или тёмная тема', 'Ашық немесе қараңғы тақырып'),
+    "theme_title": ('Appearance', 'Оформление', 'Көрініс'),
+    "theme_hint": ('“System” follows the setting of your phone or computer.', '«Как в системе» — тема переключается вместе с телефоном или компьютером.', '«Жүйедегідей» — тақырып телефон не компьютер баптауымен бірге ауысады.'),
+    "theme_light": ('Light', 'Светлая', 'Ашық'),
+    "theme_dark": ('Dark', 'Тёмная', 'Қараңғы'),
+    "theme_system": ('System', 'Как в системе', 'Жүйедегідей'),
 }

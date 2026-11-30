@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="{{ 'kk' if lang == 'kk' else lang }}">
+<html lang="{{ 'kk' if lang == 'kk' else lang }}" data-theme="{{ g.theme }}"{% if g.theme == 'dark' %} class="dark"{% endif %}>
 <head>
   <meta charset="utf-8">
+  <script>(function(){var d=document.documentElement;if(d.dataset.theme==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)d.classList.add("dark")})()</script>
+  <meta name="color-scheme" content="{{ 'dark' if g.theme == 'dark' else 'light dark' if g.theme == 'system' else 'light' }}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ _('tagline') }}{% endblock %} · DEMEU</title>
   <meta name="description" content="{{ _('meta_description') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="icon" href="{{ url_for('static', filename='img/favicon-32.png') }}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
@@ -50,6 +53,7 @@
     </nav>
     <div class="header-tools">
       <a class="icon-btn hide-md" href="{{ url_for('public.search') }}" aria-label="{{ _('search') }}" title="{{ _('search') }}">{{ icon('search') }}</a>
+      <a class="icon-btn theme-btn hide-md" href="{{ url_for('public.set_theme', mode='light' if g.theme == 'dark' else 'dark', next=request.full_path) }}" data-theme-toggle data-url="{{ url_for('public.set_theme', mode='MODE') }}" aria-label="{{ _('theme_toggle') }}" title="{{ _('theme_toggle') }}"><span class="ic-moon">{{ icon('moon', 18) }}</span><span class="ic-sun">{{ icon('sun', 18) }}</span></a>
       <div class="lang-switch" role="group" aria-label="{{ _('language') }}">
         {% for code in LANGS %}
           <a href="{{ url_for('public.set_lang', code=code, next=request.full_path) }}" class="{{ 'on' if code == lang }}" lang="{{ code }}">{{ LANG_LABELS[code] }}</a>
@@ -101,6 +105,7 @@
     <a href="{{ url_for('public.about') }}">{{ _('nav_about') }}</a>
     <a href="{{ url_for('public.contacts') }}">{{ _('nav_contacts') }}</a>
     <a href="{{ url_for('public.search') }}">{{ _('search') }}</a>
+    <a class="mobile-theme" href="{{ url_for('public.set_theme', mode='light' if g.theme == 'dark' else 'dark', next=request.full_path) }}" data-theme-toggle data-url="{{ url_for('public.set_theme', mode='MODE') }}"><span class="ic-moon">{{ icon('moon', 16) }} {{ _('theme_dark') }}</span><span class="ic-sun">{{ icon('sun', 16) }} {{ _('theme_light') }}</span></a>
     {% if not g.user %}<a href="{{ url_for('auth.login') }}">{{ _('login') }}</a>{% endif %}
   </nav>
 </header>

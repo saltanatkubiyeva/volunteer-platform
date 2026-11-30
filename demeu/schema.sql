@@ -31,6 +31,7 @@ CREATE TABLE users (
     created_at     TEXT NOT NULL DEFAULT (datetime('now','localtime')),
     last_login_at  TEXT,
     deleted_at     TEXT,
+    theme          TEXT,
     CHECK (deleted_at IS NULL OR is_active = 0)
 );
 

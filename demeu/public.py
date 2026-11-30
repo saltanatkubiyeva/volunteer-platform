@@ -14,7 +14,7 @@ from . import friends as FR
 from . import reviews as RV
 from . import vfeedback as VF
 from . import services as S
-from .core import LANGS, Page, _, arg_int, fmt_date, fmt_time, loc, form_int, login_required, notify, now_str, page_arg, safe_next
+from .core import LANGS, THEMES, Page, _, arg_int, fmt_date, fmt_time, loc, form_int, login_required, notify, now_str, page_arg, safe_next
 from .db import execute, query, scalar
 from .forms import Errors, clean, valid_email
 
@@ -32,6 +32,17 @@ def set_lang(code):
         session["lang"] = code
         if g.user:
             execute("UPDATE users SET preferred_lang=? WHERE user_id=?", (code, g.user["user_id"]))
+    return redirect(safe_next(request.args.get("next")) or url_for("public.home"))
+
+
+@bp.route("/theme/<mode>", methods=["GET", "POST"])
+def set_theme(mode):
+    if mode in THEMES:
+        session["theme"] = mode
+        if g.user:
+            execute("UPDATE users SET theme=? WHERE user_id=?", (mode, g.user["user_id"]))
+    if request.method == "POST":
+        return "", 204
     return redirect(safe_next(request.args.get("next")) or url_for("public.home"))
 
 

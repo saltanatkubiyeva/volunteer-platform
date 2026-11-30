@@ -38,6 +38,17 @@ def get_lang():
     return best or "en"
 
 
+THEMES = ("light", "dark", "system")
+
+
+def get_theme():
+    user = g.get("user")
+    if user and user["theme"] in THEMES:
+        return user["theme"]
+    theme = session.get("theme")
+    return theme if theme in THEMES else "light"
+
+
 def _(key, **params):
     entry = TRANSLATIONS.get(key)
     if entry is None:

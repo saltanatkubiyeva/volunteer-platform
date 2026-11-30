@@ -16,6 +16,17 @@
       <button class="btn btn-dark btn-sm" type="submit">{{ _('save') }}</button>
     </div>
   </form>
+  <form class="card card-pad mt-3" method="post" id="theme">
+    {{ csrf_field() }}<input type="hidden" name="action" value="theme">
+    <h3>{{ icon('moon') }} {{ _('theme_title') }}</h3>
+    <p class="small muted">{{ _('theme_hint') }}</p>
+    <div class="row">
+      {% for t in THEMES %}
+      <label class="check-chip"><input type="radio" name="theme" value="{{ t }}" {{ 'checked' if g.theme == t }}><span>{{ icon({'light': 'sun', 'dark': 'moon', 'system': 'laptop'}[t], 15) }}{{ _('theme_' ~ t) }}</span></label>
+      {% endfor %}
+      <button class="btn btn-dark btn-sm" type="submit">{{ _('save') }}</button>
+    </div>
+  </form>
   {% if subs %}
   <form class="card card-pad mt-3" method="post" id="subscriptions">
     {{ csrf_field() }}<input type="hidden" name="action" value="subscriptions">

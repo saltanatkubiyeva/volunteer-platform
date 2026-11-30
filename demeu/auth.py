@@ -10,7 +10,7 @@ from . import blocks as BL
 from . import privacy as PV
 from . import resets as R
 from . import services as S
-from .core import (_, audit, csrf_token, fmt_dt, form_int, login_required, notify,
+from .core import (THEMES, _, audit, csrf_token, fmt_dt, form_int, login_required, notify,
                    now_str, safe_next)
 from .db import execute, query, scalar, transaction
 from .forms import (Errors, age_from, clean, normalize_phone, parse_date,
@@ -29,10 +29,13 @@ def _ref_data():
 
 
 def _start_session(user):
+    theme = session.get("theme")
     session.clear()
     session.permanent = True
     session["uid"] = user["user_id"]
     session["lang"] = user["preferred_lang"]
+    if user["theme"] or theme:
+        session["theme"] = user["theme"] or theme
     csrf_token()
     execute("UPDATE users SET last_login_at = ? WHERE user_id = ?", (now_str(), user["user_id"]))
 
@@ -290,6 +293,13 @@ def settings():
                 g.lang = lang
                 flash(_("flash_saved"), "success")
                 return redirect(url_for("auth.settings"))
+        elif action == "theme":
+            theme = request.form.get("theme")
+            if theme in THEMES:
+                execute("UPDATE users SET theme=? WHERE user_id=?", (theme, g.user["user_id"]))
+                session["theme"] = theme
+                flash(_("flash_saved"), "success")
+                return redirect(url_for("auth.settings") + "#theme")
         elif action == "subscriptions" and g.volunteer:
             def ids(name):
                 return [int(x) for x in request.form.getlist(name) if x.isdigit()]

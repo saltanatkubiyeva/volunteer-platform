@@ -49,6 +49,7 @@ def create_app(test_config=None):
     def before():
         g.lang = core.get_lang()
         core.load_user()
+        g.theme = core.get_theme()
         core.check_csrf()
 
     @app.after_request
@@ -62,7 +63,7 @@ def create_app(test_config=None):
         _=core._, loc=core.loc, fmt_date=core.fmt_date, fmt_time=core.fmt_time,
         fmt_dt=core.fmt_dt, fmt_hours=core.fmt_hours, initials=core.initials,
         csrf_field=core.csrf_field, csrf_token=core.csrf_token, icon=icon, logo_mark=logo_mark,
-        LANGS=core.LANGS, LANG_LABELS=core.LANG_LABELS, event_phase=core.event_phase,
+        LANGS=core.LANGS, LANG_LABELS=core.LANG_LABELS, THEMES=core.THEMES, event_phase=core.event_phase,
         age_on=core.age_on, duration_hours=core.duration_hours,
         notification_text=core.notification_text,
         notification_style=core.notification_style, notification_day=core.notification_day,

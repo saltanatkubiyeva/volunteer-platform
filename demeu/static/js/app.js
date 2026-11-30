@@ -262,3 +262,27 @@
     });
   });
 })();
+
+(function () {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  if (media && media.addEventListener) {
+    media.addEventListener("change", (e) => {
+      if (root.dataset.theme === "system") root.classList.toggle("dark", e.matches);
+    });
+  }
+  document.querySelectorAll("[data-theme-toggle]").forEach((btn) => btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    const mode = root.classList.contains("dark") ? "light" : "dark";
+    root.classList.toggle("dark", mode === "dark");
+    root.dataset.theme = mode;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.content = mode;
+    const token = document.querySelector('meta[name="csrf-token"]');
+    fetch(btn.dataset.url.replace("MODE", mode), {
+      method: "POST", credentials: "same-origin",
+      headers: token ? { "X-CSRF-Token": token.content } : {},
+    }).catch(() => {});
+  }));
+})();
