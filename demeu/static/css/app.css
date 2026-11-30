@@ -1550,3 +1550,9 @@ html.dark .mobile-theme .ic-sun, .mobile-theme .ic-moon { display: inline-flex; 
   .lang-switch a { padding: 5px 5px; }
   .header-tools .icon-btn, .header-tools .user-btn { width: 36px; height: 36px; }
 }
+@media (min-width: 981px) {
+  .auth-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .auth-side { position: sticky; top: 74px; height: calc(100vh - 74px); min-height: 560px; }
+  .auth-side h2 { min-height: 2.1em; display: flex; align-items: flex-end; }
+}
+html { scrollbar-gutter: stable; }

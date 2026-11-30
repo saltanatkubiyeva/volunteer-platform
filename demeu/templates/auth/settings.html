@@ -5,18 +5,18 @@
 <div class="wrap" style="max-width:760px;padding:40px 24px 72px">
   <h1>{{ _('settings') }}</h1>
   <p class="muted">{{ g.user.email }} · {{ _('role_' ~ g.user.role) }}</p>
-  <form class="card card-pad mt-3" method="post">
+  <form class="card card-pad mt-3" method="post" data-autosubmit>
     {{ csrf_field() }}<input type="hidden" name="action" value="language">
     <h3>{{ icon('globe') }} {{ _('interface_language') }}</h3>
     <p class="small muted">{{ _('interface_language_hint') }}</p>
     <div class="row">
       {% for code, label in [('en','English'),('ru','Русский'),('kk','Қазақша')] %}
-      <label class="check-chip"><input type="radio" name="preferred_lang" value="{{ code }}" {{ 'checked' if g.user.preferred_lang == code }}><span>{{ label }}</span></label>
+      <label class="check-chip"><input type="radio" name="preferred_lang" value="{{ code }}" {{ 'checked' if lang == code }}><span>{{ label }}</span></label>
       {% endfor %}
-      <button class="btn btn-dark btn-sm" type="submit">{{ _('save') }}</button>
+      <noscript><button class="btn btn-dark btn-sm" type="submit">{{ _('save') }}</button></noscript>
     </div>
   </form>
-  <form class="card card-pad mt-3" method="post" id="theme">
+  <form class="card card-pad mt-3" method="post" id="theme" data-autosubmit>
     {{ csrf_field() }}<input type="hidden" name="action" value="theme">
     <h3>{{ icon('moon') }} {{ _('theme_title') }}</h3>
     <p class="small muted">{{ _('theme_hint') }}</p>
@@ -24,7 +24,7 @@
       {% for t in THEMES %}
       <label class="check-chip"><input type="radio" name="theme" value="{{ t }}" {{ 'checked' if g.theme == t }}><span>{{ icon({'light': 'sun', 'dark': 'moon', 'system': 'laptop'}[t], 15) }}{{ _('theme_' ~ t) }}</span></label>
       {% endfor %}
-      <button class="btn btn-dark btn-sm" type="submit">{{ _('save') }}</button>
+      <noscript><button class="btn btn-dark btn-sm" type="submit">{{ _('save') }}</button></noscript>
     </div>
   </form>
   {% if subs %}

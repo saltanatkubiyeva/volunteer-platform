@@ -286,3 +286,10 @@
     }).catch(() => {});
   }));
 })();
+
+(function () {
+  "use strict";
+  document.querySelectorAll("form[data-autosubmit]").forEach((form) => {
+    form.addEventListener("change", () => form.submit());
+  });
+})();
