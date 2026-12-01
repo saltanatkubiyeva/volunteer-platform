@@ -4,16 +4,16 @@ from datetime import timedelta
 
 from flask import Flask, g, render_template, request, session
 
+from .env import INSTANCE_DIR, db_path
 from . import core
 from .db import close_db, upgrade_db
 from .migrations import migrate
 from .icons import icon, logo_mark
 from . import announcements, photos
 
-BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-
-
 def _secret_key(instance_dir):
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
     path = os.path.join(instance_dir, "secret_key")
     if not os.path.exists(path):
         with open(path, "w") as f:
@@ -23,13 +23,15 @@ def _secret_key(instance_dir):
 
 
 def create_app(test_config=None):
-    instance_dir = os.path.join(BASE_DIR, "instance")
+    instance_dir = INSTANCE_DIR
     os.makedirs(os.path.join(instance_dir, "uploads"), exist_ok=True)
 
     app = Flask(__name__, instance_path=instance_dir)
     app.config.update(
         SECRET_KEY=_secret_key(instance_dir),
-        DATABASE=os.path.join(instance_dir, "demeu.db"),
+        DATABASE=db_path(),
+        DEMO_PASSWORD=os.environ.get("DEMO_PASSWORD", ""),
+        PUBLIC_URL=os.environ.get("PUBLIC_URL") or None,
         UPLOAD_DIR=os.path.join(instance_dir, "uploads"),
         MAX_UPLOAD_MB=5,
         MAX_CONTENT_LENGTH=52 * 1024 * 1024,

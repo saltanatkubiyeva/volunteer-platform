@@ -10,10 +10,11 @@ import unittest
 from datetime import datetime, timedelta
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, BASE)
+sys.path.insert(0, os.path.join(BASE, "src"))
 from demeu import create_app
 
-PW = "Demeu2026!"
+PW = "test-only-pass-42"
+os.environ["DEMO_PASSWORD"] = PW
 
 
 class FlowTest(unittest.TestCase):
@@ -21,7 +22,7 @@ class FlowTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
         cls.db = os.path.join(cls.tmp, "test.db")
-        subprocess.check_call([sys.executable, os.path.join(BASE, "seed.py"), "--reset"],
+        subprocess.check_call([sys.executable, os.path.join(BASE, "seed", "seed.py"), "--reset"],
                               env={**os.environ, "DEMEU_DB": cls.db}, stdout=subprocess.DEVNULL)
         cls.app = create_app({"DATABASE": cls.db})
 
@@ -432,7 +433,7 @@ class FlowTest(unittest.TestCase):
     def test_document_upload_needs_expiry(self):
         vol = self.client("minor@demeu.kz")
         sid = self.sql("SELECT skill_id FROM skills WHERE slug='driver_license'")[0][0]
-        pdf = open(os.path.join(os.path.dirname(__file__), "..", "demeu", "static", "sample_document.pdf"), "rb").read()
+        pdf = open(os.path.join(BASE, "src", "demeu", "static", "sample_document.pdf"), "rb").read()
         self.post(vol, "/me/documents", {"skill_id": sid, "document": (io.BytesIO(pdf), "doc.pdf")})
         self.assertFalse(self.sql("SELECT 1 FROM volunteer_skills WHERE volunteer_id=1005"))
         self.post(vol, "/me/documents", {"skill_id": sid, "expires_at": "2030-01-01",
@@ -968,7 +969,7 @@ class FlowTest(unittest.TestCase):
         page = admin.get("/admin/database").get_data(as_text=True)
         self.assertIn("001_baseline.sql", page)
         self.assertIn("Database version", page)
-        latest = max(n[:3] for n in os.listdir(os.path.join(BASE, "demeu", "migrations")) if n.endswith(".sql"))
+        latest = max(n[:3] for n in os.listdir(os.path.join(BASE, "src", "demeu", "migrations")) if n.endswith(".sql"))
         self.assertEqual(self.sql("SELECT MAX(version) FROM schema_migrations")[0][0], latest)
 
     def lilac(self, volunteer_id):

@@ -8,13 +8,15 @@ from datetime import date, datetime, timedelta
 
 from werkzeug.security import generate_password_hash
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+from demeu.env import INSTANCE_DIR, SRC_DIR, db_path
 from demeu.db import SKILLS as SKILL_TYPES
 from demeu.migrations import mark_all_applied
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-DB = os.environ.get("DEMEU_DB") or os.path.join(BASE, "instance", "demeu.db")
-SCHEMA = os.path.join(BASE, "demeu", "schema.sql")
-PASSWORD = "Demeu2026!"
+DB = db_path()
+SCHEMA = os.path.join(SRC_DIR, "demeu", "schema.sql")
+PASSWORD = os.environ.get("DEMO_PASSWORD", "")
 rnd = random.Random(2026)
 NOW = datetime.now().replace(second=0, microsecond=0)
 FMT = "%Y-%m-%d %H:%M"
@@ -306,6 +308,8 @@ def wipe_in_place(path):
 
 
 def main():
+    if len(PASSWORD) < 8:
+        sys.exit("Set DEMO_PASSWORD (8+ characters) in .env, see .env.example")
     wiped = False
     if "--reset" in sys.argv and os.path.exists(DB):
         try:
@@ -815,8 +819,8 @@ def main():
         x("INSERT INTO contact_messages (name,email,topic,message,status,created_at) VALUES (?,?,?,?,?,?)",
           (name, email, topic, text, "new" if ago < 10 else "in_progress", dt(NOW - timedelta(hours=ago))))
 
-    photo_src = os.path.join(BASE, "demeu", "static", "img", "photos")
-    photo_dst = os.path.join(BASE, "instance", "uploads", "photos")
+    photo_src = os.path.join(SRC_DIR, "demeu", "static", "img", "photos")
+    photo_dst = os.path.join(INSTANCE_DIR, "uploads", "photos")
     os.makedirs(photo_dst, exist_ok=True)
 
     def last_completed(title, org_id):
@@ -1329,15 +1333,15 @@ def main():
         x("UPDATE events SET lat=?, lng=? WHERE event_id=?", (round(plat, 6), round(plng, 6), eid))
 
     con.commit()
-    docs_dir = os.path.join(BASE, "instance", "uploads", "documents")
+    docs_dir = os.path.join(INSTANCE_DIR, "uploads", "documents")
     os.makedirs(docs_dir, exist_ok=True)
-    sample_doc = os.path.join(BASE, "demeu", "static", "sample_document.pdf")
+    sample_doc = os.path.join(SRC_DIR, "demeu", "static", "sample_document.pdf")
     if os.path.exists(sample_doc):
         with open(sample_doc, "rb") as src, open(os.path.join(docs_dir, "sample_document.pdf"), "wb") as dst:
             dst.write(src.read())
-    folder = os.path.join(BASE, "instance", "uploads", "consents")
+    folder = os.path.join(INSTANCE_DIR, "uploads", "consents")
     os.makedirs(folder, exist_ok=True)
-    sample = os.path.join(BASE, "demeu", "static", "sample_consent.pdf")
+    sample = os.path.join(SRC_DIR, "demeu", "static", "sample_consent.pdf")
     if os.path.exists(sample):
         with open(sample, "rb") as src, open(os.path.join(folder, "sample_consent.pdf"), "wb") as dst:
             dst.write(src.read())
@@ -1347,7 +1351,7 @@ def main():
     con.close()
     print("Database created:", DB)
     print(counts)
-    print("Demo password for all accounts:", PASSWORD)
+    print("Demo accounts use DEMO_PASSWORD from .env")
 
 
 if __name__ == "__main__":

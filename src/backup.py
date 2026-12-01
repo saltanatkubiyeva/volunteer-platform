@@ -1,9 +1,10 @@
 import os
 import sys
 
+from demeu.env import db_path
 from demeu.backups import create_backup, list_backups
 
-DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "instance", "demeu.db")
+DB = db_path()
 
 if __name__ == "__main__":
     if not os.path.exists(DB):

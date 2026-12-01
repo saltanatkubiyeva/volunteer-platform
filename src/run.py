@@ -3,9 +3,10 @@ import socket
 import subprocess
 import sys
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-if not os.path.exists(os.path.join(BASE, "instance", "demeu.db")):
-    subprocess.check_call([sys.executable, os.path.join(BASE, "seed.py")])
+from demeu.env import ROOT, db_path
+
+if not os.path.exists(db_path()):
+    subprocess.check_call([sys.executable, os.path.join(ROOT, "seed", "seed.py")])
 
 from demeu import create_app
 from demeu.backups import daily_backup
@@ -28,7 +29,7 @@ def lan_ip():
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
+    port = int(os.environ.get("PORT") or 5000)
     lan = "--lan" in sys.argv
     host = "0.0.0.0" if lan else "127.0.0.1"
     if lan:

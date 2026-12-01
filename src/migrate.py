@@ -2,10 +2,11 @@ import os
 import sys
 
 from demeu import migrations as M
+from demeu.env import db_path
 from demeu.backups import create_backup
 from demeu.db import upgrade_db
 
-DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "instance", "demeu.db")
+DB = db_path()
 SCHEMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "demeu", "schema.sql")
 USAGE = """Usage:
   python migrate.py status          show the database version and all migrations
