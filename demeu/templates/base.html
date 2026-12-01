@@ -93,6 +93,7 @@
         </div>
       {% else %}
         <a class="btn btn-primary btn-sm" href="{{ url_for('auth.login', next=request.full_path if ep not in ('auth.login','auth.register') else None) }}">{{ _('login') }}</a>
+        <a class="icon-btn login-ic" href="{{ url_for('auth.login', next=request.full_path if ep not in ('auth.login','auth.register') else None) }}" aria-label="{{ _('login') }}" title="{{ _('login') }}">{{ icon('log-in', 18) }}</a>
       {% endif %}
       <button class="icon-btn burger" data-toggle="mobile-nav" aria-label="{{ _('main_menu') }}" aria-expanded="false">{{ icon('menu') }}</button>
     </div>

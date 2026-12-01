@@ -703,6 +703,7 @@ dialog .dlg { padding: 26px; }
   .search-bar .select { display: none; }
   .lang-switch a { padding: 5px 7px; }
   .header-tools .btn-primary { display: none; }
+  .header-tools .login-ic { display: inline-flex; }
   .list-card { grid-template-columns: 72px 1fr; }
   .list-card .thumb { width: 72px; height: 60px; }
   .list-card .actions { grid-column: span 2; justify-content: flex-start; }
@@ -1556,3 +1557,5 @@ html.dark .mobile-theme .ic-sun, .mobile-theme .ic-moon { display: inline-flex; 
   .auth-side h2 { min-height: 2.1em; display: flex; align-items: flex-end; }
 }
 html { scrollbar-gutter: stable; }
+.login-ic { display: none; background: var(--lime); border-color: var(--lime); color: #0c0e0b; }
+.login-ic:hover { background: var(--lime-hover); border-color: var(--lime-hover); color: #0c0e0b; }
