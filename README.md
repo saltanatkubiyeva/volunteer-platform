@@ -3,9 +3,8 @@
 | | |
 |---|---|
 | Lecture time | Thursday 8:00–11:00 |
-| Group | GROUP_NUMBER — GROUP_NAME |
-| Team | 3 |
-| Project | Volunteer Platform (DEMEU) |
+| Group / team number | 3 |
+| Group / project name | Volunteer Platform |
 
 ## Team and contribution
 
