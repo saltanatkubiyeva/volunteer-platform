@@ -43,12 +43,11 @@
 <section class="ab-block">
   <div class="wrap">
     <h2 class="ab-h2">{{ _('about_team_title') }}</h2>
-    <div class="ab-team">
-      {% for name, role, img in [('Alan Aimurzayev','team_role_analysis','alan'),('Alua Kudaibergenova','team_role_arch','alua'),('Ilyas Aitkhozha','team_role_data','ilyas'),('Saltanat Kubiyeva','team_role_dev','saltanat'),('Emil Akshabayev','team_role_test','emil')] %}
-      <figure><img src="{{ static_v('img/team/' ~ img ~ '.webp') }}" alt="{{ name }}" width="560" height="560" loading="lazy">
-        <figcaption><b>{{ name }}</b><span>{{ _(role) }}</span></figcaption></figure>
+    <ol class="ab-team">
+      {% for name, role in [('Alan Aimurzayev','team_role_analysis'),('Alua Kudaibergenova','team_role_arch'),('Ilyas Aitkhozha','team_role_data'),('Saltanat Kubiyeva','team_role_dev'),('Emil Akshabayev','team_role_test')] %}
+      <li><b>{{ name }}</b><span class="ab-role">{{ _(role) }}</span></li>
       {% endfor %}
-    </div>
+    </ol>
   </div>
 </section>
 

@@ -1267,16 +1267,14 @@ body.home .site-header.scrolled { background: rgba(250, 250, 250, .8); border-bo
 .ab-ic { display: inline-flex; color: var(--ink); margin-bottom: 10px; }
 .ab-principles h4 { margin: 0 0 6px; font-size: 16px; }
 .ab-principles p { margin: 0; color: var(--muted); font-size: 14.5px; }
-.ab-team { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.ab-team figure { margin: 0; }
-.ab-team img { display: block; width: 100%; height: auto; }
-.ab-team figcaption { padding: 0 6px; }
-.ab-team figcaption b { display: block; font-size: 15.5px; letter-spacing: -.01em; }
-.ab-team figcaption span { display: block; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.ab-team { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 28px; list-style: none; margin: 0; padding: 0; }
+.ab-team li { display: flex; flex-direction: column; gap: 6px; }
+.ab-team b { font-size: 19px; line-height: 1.25; letter-spacing: -.015em; }
+.ab-role { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .ab-faq .wrap { max-width: 860px; }
 @media (max-width: 900px) {
   .ab-principles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ab-team { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 24px; }
+  .ab-team { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
 }
 @media (max-width: 640px) {
   .ab-stats { gap: 0; }
@@ -1287,7 +1285,10 @@ body.home .site-header.scrolled { background: rgba(250, 250, 250, .8); border-bo
   .ab-compare-row { grid-template-columns: 32px 1fr; gap: 6px 12px; }
   .ab-compare-row .ab-after { grid-column: 2; }
   .ab-principles { grid-template-columns: 1fr; }
-  .ab-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ab-team { grid-template-columns: 1fr; row-gap: 0; }
+  .ab-team { row-gap: 18px; }
+  .ab-team li { gap: 2px; }
+  .ab-team b { font-size: 17px; }
   .ab-block { padding: 40px 0; }
 }
 .db-tables summary { cursor: pointer; font-weight: 600; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
