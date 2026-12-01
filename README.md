@@ -1,86 +1,98 @@
 # DEMEU — volunteer platform of Kazakhstan
 
-A multi-page web information system: volunteers find events and apply, organizations
-publish events and confirm volunteer hours, the administrator verifies organizations and
-manages all data. Interface in **English, Russian and Kazakh**.
+| | |
+|---|---|
+| Lecture time | Thursday 8:00–11:00 |
+| Group | GROUP_NUMBER — GROUP_NAME |
+| Team | 3 |
+| Project | Volunteer Platform (DEMEU) |
 
-## How to run (Windows / macOS / Linux)
+## Team and contribution
 
-Requires **Python 3.9+**.
+| Student ID | GitHub | Contribution | Main files |
+|---|---|---|---|
+| 24B031855 | [saltanatkubiyeva](https://github.com/saltanatkubiyeva) | Application core and design system; registration and login; volunteer account (applications, hours, milestones, certificates); friends; urgent call; QR tickets and check-in; notifications about event changes | `src/demeu/__init__.py`, `core.py`, `auth.py`, `volunteer.py`, `friends.py`, `checkin.py`, `qr.py`, `changes.py`, `static/css/app.css`, `static/js/app.js`, `templates/base.html`, `src/run.py` |
+| 24B031612 | [Ilyas-aitkhozha](https://github.com/Ilyas-aitkhozha) | Database design (42 tables, constraints, view); data access layer; demo data; backups and restore; personal data export and account deletion; trash bin; audit log; versioned database migrations | `src/demeu/schema.sql`, `db.py`, `backups.py`, `privacy.py`, `trash.py`, `migrations.py`, `migrations/`, `src/migrate.py`, `src/backup.py`, `src/restore.py`, `seed/seed.py` |
+| 24B031856 | [alukaw](https://github.com/alukaw) | Roles and security (access checks, CSRF, login lock, file checks); admin panel with CRUD for all tables; moderation of reviews, photos, complaints and blocks; announcements; support requests with admin inbox | `src/demeu/admin.py`, `media.py`, `photos.py`, `reviews.py`, `photoreports.py`, `complaints.py`, `blocks.py`, `announcements.py`, `support.py`, `templates/admin/` |
+| 24B030276 | [Ne1vAlan](https://github.com/Ne1vAlan) | Business rules of the main process; organization account (events, applications, attendance, team); shifts and repeating events; feedback to volunteers; organization reports and CSV; co-hosted events | `src/demeu/services.py`, `org.py`, `series.py`, `vfeedback.py`, `orgreport.py`, `partners.py`, `templates/org/` |
+| 24B031615 | [warweider](https://github.com/warweider) | Public pages (home, catalogue, event page, profiles); calendar and map; global search; public statistics; good-deed requests; translations EN / RU / KZ; About page; dark theme; automated tests | `src/demeu/public.py`, `eventcal.py`, `deeds.py`, `translations.py`, `tr_*.py`, `templates/public/`, `tests/` |
 
-```bash
-cd demeu
-pip install -r requirements.txt      # only Flask
-python download_photos.py            # download photos
-python run.py                        # open http://127.0.0.1:5000
+## What the system does
+
+DEMEU connects volunteers with **verified** organizations in Kazakhstan.
+
+- **Volunteers** find events by city, direction and date (list, calendar, map), apply, show a QR ticket on site, and collect confirmed hours, milestones and certificates. Anyone can check a certificate by its code.
+- **Organizations** register with a BIN and publish events after the administrator verifies them. They review applications, check volunteers in by QR, confirm hours and get reports for sponsors.
+- **The administrator** verifies organizations, moderates content, manages every table and keeps the database safe with backups and migrations.
+
+Main process:
+
+```
+apply → approve (or instant join) → QR check-in on site → hours confirmed → certificate → review
 ```
 
-On the first start the database `instance/demeu.db` is created with demo data.
-To recreate the demo data from scratch: `python seed.py --reset`.
-Everything works without internet (fonts and the map are loaded online when available,
-otherwise the site uses system fonts and shows office addresses instead of the map).
+## How to run
 
-Tests: `python -m unittest discover tests -v` (16 tests of the main process and the rules).
+You need **Python 3.9+**. On Windows, use `python`; on macOS and Linux, use `python3`.
 
-## Demo accounts (password for all: `Demeu2026!`)
+```bash
+git clone https://github.com/saltanatkubiyeva/volunteer-platform.git
+cd volunteer-platform
+python -m venv .venv
+.venv\Scripts\activate             # macOS / Linux: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env             # macOS / Linux: cp .env.example .env
+python seed/seed.py                # creates instance/demeu.db with demo data
+python src/run.py                  # open http://127.0.0.1:5000
+```
+
+- **Fresh demo data:** `python seed/seed.py --reset`. All dates are relative to today, so do this before a demo.
+- **QR check-in from a phone:** run `python src/run.py --lan`. The phone must be on the same Wi-Fi, and the console prints the address to open.
+- **Database:** `python src/migrate.py status`, then `up` or `down`. Backups: `python src/backup.py` and `python src/restore.py`.
+- **Tests:** `python -m unittest discover tests` (68 tests).
+
+The site works without internet. Fonts and map tiles load when online; otherwise system fonts and the office list are used.
+
+### Demo accounts
+
+Every demo account uses the `DEMO_PASSWORD` from your `.env`. The login page also has one-click demo buttons.
 
 | Email | Role | What to show |
 |---|---|---|
-| volunteer@demeu.kz | Volunteer Aruzhan Kassymova (id 1024) | cabinet, hours, milestones, certificate DMU7K2Q9XA, applications |
-| minor@demeu.kz | Volunteer, 16 y.o. | cannot apply until the parental consent is approved |
-| org@demeu.kz | Owner of Green Steppe (verified) | applications, attendance & hours, new event, team, reports, CSV |
-| neworg@demeu.kz | Pavlodar Food Share (on review) | can only save drafts until verification |
-| admin@demeu.kz | Administrator | queues, CRUD of every table, audit log |
+| volunteer@demeu.kz | Volunteer Aruzhan | applications, QR ticket for today's event, hours, milestones, certificates, friends, support |
+| minor@demeu.kz | Volunteer, 16 years old | cannot apply until parental consent is approved |
+| org@demeu.kz | Owner of Green Steppe (verified) | events, applications, QR check-in, attendance, reports, co-hosts |
+| neworg@demeu.kz | Organization on review | can only save drafts |
+| admin@demeu.kz | Administrator | queues, CRUD, moderation, support, database |
 
-Example from Task 9: registration **5501** = volunteer **1024** (Aruzhan) at event **310** (City Park Clean-up).
+## Demo components
 
-## Exam criteria → where it is
-
-| Requirement | Implementation |
-|---|---|
-| 5+ functionalities | sign-up/login with roles; profiles with photo upload; event catalogue & applications; approval of applications; attendance & confirmed hours; notifications; certificates with public verification; parental consent upload; reviews & ratings; reports & CSV export; organization team management |
-| Multilanguage | EN / RU / KZ switch in the header, saved per user; reference data (cities, directions) stored in 3 languages in the DB |
-| Search | global search `/search` over events, organizations and volunteers + filters in every catalogue |
-| Admin panel | `/admin`: CRUD for 13 tables, organization verification, consent review, user blocking & password reset, messages, audit log; access only for role `admin` |
-
-## Main process
-
-volunteer applies → (auto-approve or coordinator decision) → event happens → coordinator marks
-*came / no-show* and hours → hours appear in the profile, reports and certificate → volunteer leaves a review.
-
-Rules enforced by the system:
-- only **verified** organizations can publish; events of others are hidden;
-- application: before the deadline, age ≥ min age, under 18 only with approved consent,
-  no double registration, no time clash with another event, free places left;
-- application runs in one transaction with `BEGIN IMMEDIATE` (two people cannot take the last place);
-- hours: only after the start, > 0 and ≤ event length (and ≤ 24 in the DB), every change written to `audit_log`;
-- an event with registrations cannot be deleted (`ON DELETE RESTRICT`) — it is cancelled, participants are notified;
-- volunteer contacts are visible only to coordinators of organizations they applied to (or to everyone if the volunteer allows).
-
-## Security
-
-Password hashing (Werkzeug), CSRF token in every form, role checks on every route, ownership checks
-(a coordinator sees only own organization), login lock after 5 failed attempts, file type/size validation
-with random names, consent documents not public, parameterised SQL, autoescaped templates, security headers.
+| Component | Status | Where to see it |
+|---|---|---|
+| **5+ functions** | Done | Registration with roles, event catalogue and applications, approval and waitlist, QR check-in, confirmed hours and certificates, reviews and ratings, friends, co-hosted events, shifts, reports and CSV, support requests, notifications |
+| **Multi-language** | Done | EN / RU / KZ switch in the header, saved per user; cities and directions stored in three languages in the database |
+| **Search** | Done | Global search `/search` over events, organizations and volunteers; filters in every catalogue; organization picker with live search |
+| **Admin panel** | Done | `/admin`: verification queues, CRUD for every table, moderation, blocks, support inbox, announcements, audit log, outbox, trash, backups, database migrations; open only to the `admin` role |
 
 ## Structure
 
 ```
-run.py              start the server
-seed.py             demo data (dates relative to today)
-demeu/
-  schema.sql        17 tables with PK, FK, UNIQUE, CHECK
-  __init__.py       app factory
-  db.py             connection, transactions
-  core.py           languages, access control, CSRF, uploads, notifications, audit
-  services.py       business rules of the main process
-  public.py         public pages, search, reports
-  auth.py           sign-up, login, settings, notifications
-  volunteer.py      volunteer account
-  org.py            organization account
-  admin.py          admin panel (generic CRUD)
-  tr_*.py           texts in EN / RU / KZ
-  templates/, static/
-docs/erd.png        ER diagram generated from schema.sql
-tests/              automated tests
+src/
+  run.py, migrate.py, backup.py, restore.py   command-line entry points
+  demeu/                                      Flask application
+    schema.sql, migrations/                   database
+    templates/, static/                       pages, CSS, JS, images
+seed/seed.py                                  demo data
+tests/                                        automated tests
+docs/                                         aim, objectives, competitors, SWOT, diagrams
+.env.example                                  settings template
+AI_USAGE.md                                   how AI tools were used
 ```
+
+## Security
+
+- Passwords are hashed with Werkzeug, and every form has a CSRF token.
+- Roles and ownership are checked on every route. Login is locked after 5 failed attempts.
+- Uploaded files are checked by signature and size and get random names. Consent documents are never public.
+- SQL is parameterised, and templates are escaped automatically.
+- No secrets are kept in the repository: `.env` and `instance/` are ignored. If `SECRET_KEY` is empty, a random key is generated at first start.
