@@ -2,11 +2,16 @@
 {% from "partials/macros.html" import empty %}
 {% block title %}{{ _('adm_outbox') }}{% endblock %}
 {% block admin %}
-<div class="cab-head"><div><h1>{{ _('adm_outbox') }}</h1><p>{{ _('adm_outbox_subtitle') }}</p></div></div>
+<div class="cab-head"><div><h1>{{ _('adm_outbox') }}</h1><p>{{ _('adm_outbox_subtitle_on', sender=sender) if smtp else _('adm_outbox_subtitle') }}</p></div></div>
 {% for m in rows %}
 <div class="card card-pad mb-2 mail-card">
   <div class="row between"><div><b>{{ m.subject }}</b><div class="xs muted">{{ _('mail_to') }}: {{ m.to_email }} · {{ fmt_dt(m.created_at) }}</div></div>
-    {% if m.link %}<a class="btn btn-ghost btn-xs" href="{{ m.link }}" target="_blank" rel="noopener">{{ icon('external-link', 14) }} {{ _('open_link') }}</a>{% endif %}</div>
+    <div class="row">
+      <span class="status st-{{ {'sent': 'verified', 'queued': 'pending', 'failed': 'rejected'}.get(m.status, 'closed') }}" {% if m.error %}title="{{ _('mail_why_' ~ m.error) if m.status == 'skipped' else m.error }}"{% endif %}>{{ _('mail_st_' ~ m.status) }}</span>
+      {% if smtp and m.status == 'failed' %}<form method="post" action="{{ url_for('admin.outbox_resend', message_id=m.message_id) }}">{{ csrf_field() }}<button class="btn btn-ghost btn-xs" type="submit">{{ icon('send', 14) }} {{ _('mail_resend') }}</button></form>{% endif %}
+      {% if m.link %}<a class="btn btn-ghost btn-xs" href="{{ m.link }}" target="_blank" rel="noopener">{{ icon('external-link', 14) }} {{ _('open_link') }}</a>{% endif %}
+    </div></div>
+  {% if m.status == 'skipped' and m.error %}<div class="xs muted mt-1">{{ _('mail_why_' ~ m.error) }}</div>{% elif m.status == 'failed' %}<div class="xs muted mt-1">{{ m.error }}</div>{% endif %}
   <pre class="mail-body">{{ m.body }}</pre>
 </div>
 {% else %}{{ empty('inbox', _('outbox_empty')) }}{% endfor %}

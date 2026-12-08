@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash
 
 from . import announcements as A
 from . import backups as B
+from . import mailer as M
 from . import migrations as MG
 from . import complaints as C
 from . import photoreports as P
@@ -475,7 +476,19 @@ def send_reset_link(user_id):
 @admin_only
 def outbox():
     rows = query("SELECT * FROM outbox ORDER BY created_at DESC, message_id DESC LIMIT 100")
-    return render_template("admin/outbox.html", rows=rows)
+    return render_template("admin/outbox.html", rows=rows, smtp=M.enabled(),
+                           sender=current_app.config["SMTP"]["sender"])
+
+
+@bp.route("/outbox/<int:message_id>/resend", methods=["POST"])
+@admin_only
+def outbox_resend(message_id):
+    if M.resend(message_id):
+        audit("mail_resent", "outbox", message_id)
+        flash(_("flash_mail_resent"), "success")
+    else:
+        flash(_("flash_mail_resend_failed"), "error")
+    return redirect(url_for("admin.outbox"))
 
 
 @bp.route("/complaints")
