@@ -32,6 +32,7 @@ CREATE TABLE users (
     last_login_at  TEXT,
     deleted_at     TEXT,
     theme          TEXT,
+    is_demo        INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0,1)),
     CHECK (deleted_at IS NULL OR is_active = 0)
 );
 
@@ -285,6 +286,9 @@ CREATE TABLE IF NOT EXISTS outbox (
     subject    TEXT NOT NULL,
     body       TEXT NOT NULL,
     link       TEXT,
+    status     TEXT NOT NULL DEFAULT 'skipped' CHECK (status IN ('queued','sent','failed','skipped')),
+    error      TEXT,
+    sent_at    TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
@@ -517,6 +521,7 @@ CREATE TABLE IF NOT EXISTS deed_requests (
     created_at     TEXT NOT NULL DEFAULT (datetime('now','localtime')),
     confirmed_at   TEXT,
     closed_at      TEXT,
+    is_demo        INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0,1)),
     CHECK ((when_kind = 'any') = (when_date IS NULL)),
     CHECK (status <> 'taken' OR (taken_org_id IS NOT NULL AND taken_at IS NOT NULL)),
     CHECK (status <> 'rejected' OR reject_reason IS NOT NULL)

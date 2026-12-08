@@ -1332,6 +1332,8 @@ def main():
             plat, plng = lat + prnd.uniform(-0.035, 0.035), lng + prnd.uniform(-0.055, 0.055)
         x("UPDATE events SET lat=?, lng=? WHERE event_id=?", (round(plat, 6), round(plng, 6), eid))
 
+    x("UPDATE users SET is_demo=1")
+    x("UPDATE deed_requests SET is_demo=1")
     con.commit()
     docs_dir = os.path.join(INSTANCE_DIR, "uploads", "documents")
     os.makedirs(docs_dir, exist_ok=True)
