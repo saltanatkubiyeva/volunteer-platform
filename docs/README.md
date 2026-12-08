@@ -50,7 +50,7 @@ catalogue for the whole country with checked organizations. Every hour in it can
 |---|---|
 | Full process in one place: event → application → check-in → hours → certificate → review | No mobile app, only a responsive website |
 | Organizations are verified by BIN before they can publish | SQLite and one server: fine for a pilot, not for a national load |
-| Rules are enforced by the database and the code (constraints, transactions, audit log) | Emails go through one Gmail account: enough for a pilot, a mail service is needed for more users |
+| Rules are enforced by the database and the code (constraints, transactions, audit log) | Emails are sent through Gmail (up to 500 a day): enough for a pilot, a bulk mail service is needed later |
 | Three languages and a dark theme; works without internet for fonts and maps | No integration with eGov or with the state volunteer register |
 | Public certificate check and reports for sponsors | Small team, the content depends on organizations joining |
 
