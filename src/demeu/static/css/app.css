@@ -1555,7 +1555,6 @@ html.dark .mobile-theme .ic-sun, .mobile-theme .ic-moon { display: inline-flex; 
 @media (min-width: 981px) {
   .auth-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .auth-side { position: sticky; top: 74px; height: calc(100vh - 74px); min-height: 560px; }
-  .auth-side h2 { min-height: 2.1em; display: flex; align-items: flex-end; }
 }
 html { scrollbar-gutter: stable; }
 .login-ic { display: none; background: var(--lime); border-color: var(--lime); color: #0c0e0b; }
