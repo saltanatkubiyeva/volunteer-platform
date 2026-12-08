@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request,
                    send_from_directory, url_for)
 
+from . import mailer
 from . import services as S
 from .core import _, audit, notify, now_str, role_required, save_upload
 from .db import execute, query, scalar, transaction
@@ -123,9 +124,8 @@ def staff_reply(admin, req, body, file_path=None, close=False):
                 (status, _ts(), now, admin["user_id"], status, now, req["request_id"]))
         link = url_for("support.thread", request_id=req["request_id"])
         notify(req["user_id"], "n_support_reply", link, subject=req["subject"])
-        execute("INSERT INTO outbox (user_id, to_email, subject, body, link) VALUES (?,?,?,?,?)",
-                (req["user_id"], req["email"], _("mail_support_subject", subject=req["subject"]),
-                 _("mail_support_body", subject=req["subject"], text=body), link))
+        mailer.queue(req["user_id"], req["email"], _("mail_support_subject", subject=req["subject"]),
+                     _("mail_support_body", subject=req["subject"], text=body), link)
         audit("support_replied", "support_requests", req["request_id"], req["status"], status)
 
 

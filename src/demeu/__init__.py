@@ -9,7 +9,7 @@ from . import core
 from .db import close_db, upgrade_db
 from .migrations import migrate
 from .icons import icon, logo_mark
-from . import announcements, photos
+from . import announcements, mailer, photos
 
 def _secret_key(instance_dir):
     if os.environ.get("SECRET_KEY"):
@@ -32,6 +32,7 @@ def create_app(test_config=None):
         DATABASE=db_path(),
         DEMO_PASSWORD=os.environ.get("DEMO_PASSWORD", ""),
         PUBLIC_URL=os.environ.get("PUBLIC_URL") or None,
+        SMTP=mailer.settings(),
         UPLOAD_DIR=os.path.join(instance_dir, "uploads"),
         MAX_UPLOAD_MB=5,
         MAX_CONTENT_LENGTH=52 * 1024 * 1024,
@@ -53,6 +54,8 @@ def create_app(test_config=None):
         core.load_user()
         g.theme = core.get_theme()
         core.check_csrf()
+
+    app.after_request(mailer.flush)
 
     @app.after_request
     def security_headers(resp):

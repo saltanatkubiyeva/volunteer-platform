@@ -1,5 +1,6 @@
 from flask import url_for
 
+from . import mailer
 from .core import _, audit, fmt_time, loc, notify, parse_dt
 from .db import execute, query
 
@@ -61,9 +62,8 @@ def record(ev, user_id, changes):
             UNION SELECT volunteer_id FROM waitlist WHERE event_id=?)""", (ev["event_id"], ev["event_id"]))
     for p in people:
         notify(p["user_id"], "n_event_updated", link, event=ev["title"], changes=text)
-        execute("INSERT INTO outbox (user_id, to_email, subject, body) VALUES (?,?,?,?)",
-                (p["user_id"], p["email"], _("mail_event_changed_subject", event=ev["title"]),
-                 _("mail_event_changed_body", event=ev["title"], changes=text)))
+        mailer.queue(p["user_id"], p["email"], _("mail_event_changed_subject", event=ev["title"]),
+                     _("mail_event_changed_body", event=ev["title"], changes=text), link)
     audit("event_changed", "events", ev["event_id"], None, text)
 
 

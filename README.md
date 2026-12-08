@@ -48,7 +48,8 @@ python src/run.py                  # open http://127.0.0.1:5000
 - **Fresh demo data:** `python seed/seed.py --reset`. All dates are relative to today, so do this before a demo.
 - **QR check-in from a phone:** run `python src/run.py --lan`. The phone must be on the same Wi-Fi, and the console prints the address to open.
 - **Database:** `python src/migrate.py status`, then `up` or `down`. Backups: `python src/backup.py` and `python src/restore.py`.
-- **Tests:** `python -m unittest discover tests` (68 tests).
+- **Real emails:** fill `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env` (for Gmail an App Password is needed). Without them emails are only kept in Admin → Outbox. Demo accounts never get real emails.
+- **Tests:** `python -m unittest discover tests` (72 tests).
 
 The site works without internet. Fonts and map tiles load when online; otherwise system fonts and the office list are used.
 
@@ -94,4 +95,4 @@ AI_USAGE.md                                   how AI tools were used
 - Roles and ownership are checked on every route. Login is locked after 5 failed attempts.
 - Uploaded files are checked by signature and size and get random names. Consent documents are never public.
 - SQL is parameterised, and templates are escaped automatically.
-- No secrets are kept in the repository: `.env` and `instance/` are ignored. If `SECRET_KEY` is empty, a random key is generated at first start.
+- No secrets are kept in the repository: `.env` (with the mail password) and `instance/` are ignored. If `SECRET_KEY` is empty, a random key is generated at first start.

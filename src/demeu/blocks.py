@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 from flask import url_for
 
+from . import mailer
 from . import services as S
 from .core import _, audit, notify, now_str
 from .db import execute, query, scalar, transaction
@@ -38,9 +39,8 @@ def add_user_block(admin_id, user, days, reason):
     ends = (now + timedelta(days=days)).strftime(FMT) if days else None
     bid = execute("INSERT INTO blocks (user_id, reason, starts_at, ends_at, blocked_by) VALUES (?,?,?,?,?)",
                   (user["user_id"], reason, now.strftime(FMT), ends, admin_id))
-    execute("INSERT INTO outbox (user_id, to_email, subject, body) VALUES (?,?,?,?)",
-            (user["user_id"], user["email"], _("mail_block_subject"),
-             _("mail_block_body_until", d=ends, reason=reason) if ends else _("mail_block_body_forever", reason=reason)))
+    mailer.queue(user["user_id"], user["email"], _("mail_block_subject"),
+                 _("mail_block_body_until", d=ends, reason=reason) if ends else _("mail_block_body_forever", reason=reason))
     audit("user_blocked", "users", user["user_id"], None, f"{days or 'forever'}: {reason}")
     return bid
 

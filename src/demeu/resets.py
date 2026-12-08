@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from flask import url_for
 
+from . import mailer
 from .core import _, audit, notify, now_str
 from .db import execute, query, scalar, transaction
 
@@ -42,9 +43,8 @@ def request_reset(email, requested_by=None):
                    VALUES (?,?,?,?,?)""",
                 (user["user_id"], token_hash(token), now.strftime("%Y-%m-%d %H:%M:%S"),
                  (now + timedelta(hours=TOKEN_HOURS)).strftime("%Y-%m-%d %H:%M:%S"), requested_by))
-        execute("INSERT INTO outbox (user_id, to_email, subject, body, link) VALUES (?,?,?,?,?)",
-                (user["user_id"], user["email"], _("mail_reset_subject"),
-                 _("mail_reset_body", link=link, h=TOKEN_HOURS), link))
+        mailer.queue(user["user_id"], user["email"], _("mail_reset_subject"),
+                     _("mail_reset_body", link=link, h=TOKEN_HOURS), link)
     return "sent"
 
 

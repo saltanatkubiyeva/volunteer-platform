@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 
 from flask import url_for
 
+from . import mailer
 from . import services as S
 from .core import _, audit, notify, now_str
 from .db import execute, query, scalar, transaction
@@ -14,9 +15,8 @@ WHEN_KINDS = ("on", "by", "any")
 
 
 def _mail(req, subject_key, body_key, link=None, **params):
-    execute("INSERT INTO outbox (user_id, to_email, subject, body, link) VALUES (?,?,?,?,?)",
-            (req["user_id"], req["contact_email"], _(subject_key, title=req["title"]),
-             _(body_key, title=req["title"], link=link or "", **params), link))
+    mailer.queue(req["user_id"], req["contact_email"], _(subject_key, title=req["title"]),
+                 _(body_key, title=req["title"], link=link or "", **params), link)
 
 
 def status_link(token):
