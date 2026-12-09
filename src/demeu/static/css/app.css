@@ -137,6 +137,7 @@ a:hover > .round-go, .round-go:hover { background: var(--violet); color: #fff; }
 .header-inner { display: flex; align-items: center; gap: 28px; height: 74px; }
 .logo { font-weight: 800; font-size: 23px; letter-spacing: -.045em; color: var(--ink) !important; text-decoration: none !important; }
 .logo-mark { display: none; }
+.logo .wordmark { display: block; height: .74em; width: auto; }
 .nav { display: flex; align-items: center; gap: 4px; }
 .nav a { padding: 8px 12px; color: var(--ink-2); font-weight: 500; font-size: 15px; text-decoration: none; position: relative; }
 .nav a:hover { color: var(--ink); }
