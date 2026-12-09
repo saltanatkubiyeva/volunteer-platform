@@ -10,7 +10,7 @@
   </div>
 </section>
 <div class="wrap">
-  <div class="with-filters">
+  <div class="with-filters" data-live>
     <form class="card filters" id="filters" method="get" data-autosubmit>
       <h4>{{ _('search') }}</h4>
       <label class="input-icon"><span class="sr-only">{{ _('search') }}</span>{{ icon('search', 17) }}
@@ -152,56 +152,56 @@
 (function () {
   var el = document.getElementById('ev-map');
   if (!el || !window.L) return;
-  var points = JSON.parse(el.dataset.points || '[]');
-  var cityXY = JSON.parse(el.dataset.cities || '{}'), counts = JSON.parse(el.dataset.counts || '{}');
-  var allTotal = parseInt(el.dataset.all || '0', 10);
   var urgentIcon = {{ icon('alert', 12)|string|tojson }};
   var t = {{ {'open': _('map_open_event'), 'urgent': _('urgent'), 'left': _('n_left', n='{n}'), 'full': _('full')}|tojson }};
   var map = L.map(el, {scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true}).setView([48.0, 68.0], 5);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap'}).addTo(map);
+  var layer = L.layerGroup().addTo(map);
+  var state = {points: [], cityXY: {}, counts: {}, all: 0};
   function node(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
-  var bounds = [];
-  points.forEach(function (p) {
-    var m = L.circleMarker([p.lat, p.lng], {radius: p.urgent ? 11 : 8, color: p.urgent ? '#fff' : '#0c0e0b', weight: p.urgent ? 3 : 2.5,
-      fillColor: p.urgent ? '#b42318' : p.color, fillOpacity: 1}).addTo(map);
-    var box = node('div', 'map-pop');
-    var tags = node('div', 'map-pop-tags');
-    tags.appendChild(node('span', 'tag tone-' + p.tone, p.dir));
-    if (p.urgent) { var ut = node('span', 'tag urgent-tag'); ut.innerHTML = urgentIcon; ut.appendChild(document.createTextNode(t.urgent)); tags.appendChild(ut); }
-    box.appendChild(tags);
-    var a = node('a', 'map-pop-title', p.title); a.href = p.url; box.appendChild(a);
-    box.appendChild(node('div', 'map-pop-meta', p.when));
-    box.appendChild(node('div', 'map-pop-meta', p.address));
-    box.appendChild(node('div', 'map-pop-org', p.org));
-    var foot = node('div', 'map-pop-foot');
-    foot.appendChild(node('span', 'map-pop-left', p.left > 0 ? t.left.replace('{n}', p.left) : t.full));
-    var go = node('a', 'btn btn-primary btn-xs', t.open); go.href = p.url; foot.appendChild(go);
-    box.appendChild(foot);
-    m.bindPopup(box, {minWidth: 240, maxWidth: 280});
-    m.bindTooltip(p.title, {direction: 'top', offset: [0, -8]});
-    bounds.push([p.lat, p.lng]);
-  });
-  var countEl = document.querySelector('.results-bar .count');
+  function draw() {
+    layer.clearLayers();
+    state.points.forEach(function (p) {
+      var m = L.circleMarker([p.lat, p.lng], {radius: p.urgent ? 11 : 8, color: p.urgent ? '#fff' : '#0c0e0b', weight: p.urgent ? 3 : 2.5,
+        fillColor: p.urgent ? '#b42318' : p.color, fillOpacity: 1});
+      var box = node('div', 'map-pop');
+      var tags = node('div', 'map-pop-tags');
+      tags.appendChild(node('span', 'tag tone-' + p.tone, p.dir));
+      if (p.urgent) { var ut = node('span', 'tag urgent-tag'); ut.innerHTML = urgentIcon; ut.appendChild(document.createTextNode(t.urgent)); tags.appendChild(ut); }
+      box.appendChild(tags);
+      var a = node('a', 'map-pop-title', p.title); a.href = p.url; box.appendChild(a);
+      box.appendChild(node('div', 'map-pop-meta', p.when));
+      box.appendChild(node('div', 'map-pop-meta', p.address));
+      box.appendChild(node('div', 'map-pop-org', p.org));
+      var foot = node('div', 'map-pop-foot');
+      foot.appendChild(node('span', 'map-pop-left', p.left > 0 ? t.left.replace('{n}', p.left) : t.full));
+      var go = node('a', 'btn btn-primary btn-xs', t.open); go.href = p.url; foot.appendChild(go);
+      box.appendChild(foot);
+      m.bindPopup(box, {minWidth: 240, maxWidth: 280});
+      m.bindTooltip(p.title, {direction: 'top', offset: [0, -8]});
+      m.addTo(layer);
+    });
+  }
   function focusCity(id, animate) {
-    var pts = points.filter(function (p) { return !id || p.city_id === id; }).map(function (p) { return [p.lat, p.lng]; });
+    var pts = state.points.filter(function (p) { return !id || p.city_id === id; }).map(function (p) { return [p.lat, p.lng]; });
     var opts = {padding: [40, 40], maxZoom: id ? 14 : 12, animate: animate};
     if (pts.length) map.fitBounds(pts, opts);
-    else if (id && cityXY[id]) map.setView(cityXY[id], 12, {animate: animate});
+    else if (id && state.cityXY[id]) map.setView(state.cityXY[id], 12, {animate: animate});
     else map.setView([48.0, 68.0], 5, {animate: animate});
-    if (countEl) countEl.textContent = countEl.dataset.found.replace('{n}', id ? (counts[id] || 0) : allTotal);
+    var countEl = document.querySelector('.results-bar .count');
+    if (countEl) countEl.textContent = countEl.dataset.found.replace('{n}', id ? (state.counts[id] || 0) : state.all);
   }
-  focusCity(parseInt(el.dataset.city || '0', 10), false);
-  var citySel = document.querySelector('#filters select[name=city]');
-  if (citySel) citySel.addEventListener('change', function (e) {
-    e.stopPropagation();
-    var id = parseInt(citySel.value || '0', 10);
-    focusCity(id, true);
-    try {
-      var u = new URL(window.location.href);
-      if (id) u.searchParams.set('city', id); else u.searchParams.delete('city');
-      history.replaceState(null, '', u.toString());
-    } catch (err) {}
-  });
+  function load(src, animate) {
+    state.points = JSON.parse(src.dataset.points || '[]');
+    state.cityXY = JSON.parse(src.dataset.cities || '{}');
+    state.counts = JSON.parse(src.dataset.counts || '{}');
+    state.all = parseInt(src.dataset.all || '0', 10);
+    draw();
+    map.invalidateSize();
+    focusCity(parseInt(src.dataset.city || '0', 10), animate);
+  }
+  load(el, false);
+  window.evMap = {update: function (src) { load(src, true); }, focusCity: function (id) { focusCity(id, true); }};
 })();
 </script>
 {% endif %}

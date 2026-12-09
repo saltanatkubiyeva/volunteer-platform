@@ -453,6 +453,7 @@ label, .label { font-size: 14px; font-weight: 600; color: var(--ink); }
 .crumbs { font-size: 13px; color: var(--muted); margin-bottom: 18px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .crumbs a { color: var(--muted); text-decoration: none; }
 .crumbs a:hover { color: var(--ink); }
+[data-live].is-loading > :last-child { opacity: .55; transition: opacity .15s; pointer-events: none; }
 .with-filters { display: grid; grid-template-columns: 264px 1fr; gap: 40px; padding: 8px 0 88px; align-items: start; }
 .filters { position: sticky; top: 96px; padding: 0; background: none; border: 0; border-radius: 0; }
 .filters h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 26px 0 10px; font-weight: 600; }

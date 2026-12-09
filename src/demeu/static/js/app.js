@@ -9,6 +9,7 @@
   onScroll();
 
   $$("[data-toggle]").forEach((btn) => {
+    btn.dataset.bound = "1";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       const target = document.getElementById(btn.dataset.toggle);
@@ -28,6 +29,7 @@
   });
 
   $$("form[data-autosubmit]").forEach((form) => {
+    if (form.closest("[data-live]")) return;
     form.addEventListener("change", (e) => {
       if (e.target.matches("select, input[type=radio], input[type=checkbox]")) form.submit();
     });
@@ -290,6 +292,121 @@
 (function () {
   "use strict";
   document.querySelectorAll("form[data-autosubmit]").forEach((form) => {
+    if (form.closest("[data-live]")) return;
     form.addEventListener("change", () => form.submit());
+  });
+})();
+
+(function () {
+  "use strict";
+  const root = document.querySelector("[data-live]");
+  if (!root || !window.fetch || !window.DOMParser) return;
+  const path = window.location.pathname;
+  let ctrl = null;
+  let timer = null;
+
+  function urlFor(form) {
+    const u = new URL(form.getAttribute("action") || path, window.location.href);
+    u.search = "";
+    new FormData(form).forEach((v, k) => { if (v !== "") u.searchParams.append(k, v); });
+    return u;
+  }
+
+  const onMap = () => !!document.getElementById("ev-map");
+
+  function isLive(u) {
+    if (u.origin !== window.location.origin || u.pathname !== path) return false;
+    return (u.searchParams.get("view") === "map") === onMap() && (!onMap() || window.evMap);
+  }
+
+  function load(u, push) {
+    if (!isLive(u)) { window.location.href = u.toString(); return; }
+    if (ctrl) ctrl.abort();
+    ctrl = new AbortController();
+    const box = document.querySelector("[data-live]");
+    box.classList.add("is-loading");
+    fetch(u.toString(), { signal: ctrl.signal, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const fresh = doc.querySelector("[data-live]");
+        if (!fresh) { window.location.href = u.toString(); return; }
+        const active = document.activeElement;
+        const keep = active && active.name && box.contains(active) && active.matches("input[type=text], input:not([type])")
+          ? { name: active.name, start: active.selectionStart, end: active.selectionEnd } : null;
+        const filtersOpen = !!box.querySelector("#filters.open");
+        const oldMap = box.querySelector(".ev-map");
+        const newMap = fresh.querySelector(".ev-map");
+        const mapData = newMap ? newMap.querySelector("#ev-map") : null;
+        if (oldMap && newMap) newMap.replaceWith(oldMap);
+        box.replaceChildren(...Array.from(fresh.childNodes));
+        if (oldMap && mapData && window.evMap) window.evMap.update(mapData);
+        if (filtersOpen) { const f = box.querySelector("#filters"); if (f) f.classList.add("open"); }
+        if (keep) {
+          const el = box.querySelector('[name="' + keep.name + '"]');
+          if (el) { el.focus(); try { el.setSelectionRange(keep.start, keep.end); } catch (e) {} }
+        }
+        if (push) history.pushState({ live: true }, "", u.toString());
+        else history.replaceState({ live: true }, "", u.toString());
+        box.classList.remove("is-loading");
+        if (push && box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: "smooth", block: "start" });
+      })
+      .catch((err) => { if (err.name !== "AbortError") window.location.href = u.toString(); });
+  }
+
+  root.addEventListener("change", (e) => {
+    const form = e.target.closest("form");
+    if (!form || form.method.toLowerCase() !== "get") return;
+    if (!e.target.matches("select, input[type=radio], input[type=checkbox]")) return;
+    e.stopPropagation();
+    if (onMap() && window.evMap && e.target.name === "city") {
+      const id = parseInt(e.target.value || "0", 10);
+      window.evMap.focusCity(id);
+      const cu = new URL(window.location.href);
+      if (id) cu.searchParams.set("city", id); else cu.searchParams.delete("city");
+      history.replaceState({ live: true }, "", cu.toString());
+      return;
+    }
+    const u = urlFor(form);
+    u.searchParams.delete("page");
+    load(u, true);
+  });
+
+  root.addEventListener("input", (e) => {
+    if (!e.target.matches('input[name="q"]')) return;
+    const form = e.target.closest("form");
+    clearTimeout(timer);
+    timer = setTimeout(() => { const u = urlFor(form); u.searchParams.delete("page"); load(u, false); }, 350);
+  });
+
+  root.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (form.method.toLowerCase() !== "get") return;
+    e.preventDefault();
+    clearTimeout(timer);
+    const u = urlFor(form);
+    u.searchParams.delete("page");
+    load(u, true);
+  });
+
+  root.addEventListener("click", (e) => {
+    const toggle = e.target.closest("[data-toggle]");
+    if (toggle && root.contains(toggle) && !toggle.dataset.bound) {
+      const t = document.getElementById(toggle.dataset.toggle);
+      if (t) { const open = t.classList.toggle("open"); toggle.setAttribute("aria-expanded", open ? "true" : "false"); }
+      e.stopPropagation();
+      return;
+    }
+    const a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target) return;
+    const u = new URL(a.href, window.location.href);
+    if (!isLive(u)) return;
+    e.preventDefault();
+    load(u, true);
+  });
+
+  window.addEventListener("popstate", () => {
+    const u = new URL(window.location.href);
+    if (u.pathname === path) load(u, false);
   });
 })();
