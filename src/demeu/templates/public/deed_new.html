@@ -11,6 +11,7 @@
 <div class="wrap deed-wrap">
   <form class="card card-pad deed-form" method="post" novalidate>
     {{ csrf_field() }}
+    {{ demo_fill('deed') }}
     <div class="sr-only"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
     <h3>{{ _('deed_what') }}</h3>
     <div class="form-grid">

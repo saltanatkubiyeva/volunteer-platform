@@ -21,6 +21,7 @@
   {% if cfg.fields %}
   <form class="card card-pad" method="post" novalidate>
     {{ csrf_field() }}
+    {% if is_new %}{{ demo_fill(entity) }}{% endif %}
     <div class="form-grid">
     {% for fld in cfg.fields %}
       {% set v = row.get(fld.name) %}

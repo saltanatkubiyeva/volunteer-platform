@@ -8,6 +8,7 @@
   <div class="alert alert-lime mt-2">{{ icon('shield-check') }}<div class="small">{{ _('org_verification_info') }}</div></div>
   <form class="card card-pad mt-3" method="post" novalidate>
     {{ csrf_field() }}
+    {{ demo_fill('org') }}
     <div class="form-section">
       <h3><span class="num">1</span>{{ _('organization') }}</h3>
       <div class="form-grid">

@@ -442,6 +442,7 @@ label, .label { font-size: 14px; font-weight: 600; color: var(--ink); }
 .auth-main { padding: 96px 56px 56px; display: flex; align-items: flex-start; justify-content: center; }
 .auth-box { width: 100%; max-width: 520px; }
 .demo-accounts { margin-top: 24px; border: 1px dashed var(--line-2); border-radius: var(--r); padding: 14px 16px; background: var(--white); font-size: 13.5px; }
+.demo-fill { margin: 0 0 18px; }
 .demo-accounts button { background: none; border: 0; padding: 4px 0; font: 500 13.5px var(--font); color: var(--violet); cursor: pointer; text-decoration: underline; }
 .choice { display: flex; gap: 18px; padding: 24px; align-items: flex-start; text-decoration: none !important; color: var(--ink) !important; }
 .choice .ic-wrap { width: 48px; height: 48px; border-radius: 12px; background: var(--lime); display: grid; place-items: center; flex: none; }

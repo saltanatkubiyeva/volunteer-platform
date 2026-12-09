@@ -59,7 +59,23 @@
     b.addEventListener("click", () => {
       $("#email").value = b.dataset.demo;
       $("#password").value = b.dataset.pw;
-      $("#password").focus();
+      $("#email").form.requestSubmit();
+    });
+  });
+
+  $$("[data-fill]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const form = b.closest("form");
+      if (!form) return;
+      Object.entries(JSON.parse(b.dataset.fill)).forEach(([name, value]) => {
+        const values = (Array.isArray(value) ? value : [value]).map(String);
+        form.querySelectorAll(`[name="${name}"]`).forEach((el) => {
+          if (el.type === "checkbox" || el.type === "radio") el.checked = values.includes(el.value);
+          else el.value = values[0];
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      });
     });
   });
 

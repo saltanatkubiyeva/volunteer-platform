@@ -5,6 +5,7 @@
 <div class="cab-head"><div><h1>{{ _('support_new') }}</h1></div></div>
 <form class="card card-pad sup-form" method="post" enctype="multipart/form-data" novalidate>
   {{ csrf_field() }}
+  {{ demo_fill('support') }}
   {% if error %}<div class="alert alert-danger mb-2">{{ icon('alert') }}<div>{{ _(error) }}</div></div>{% endif %}
   <div class="field"><label class="req">{{ _('support_topic') }}</label>
     <div class="sup-topics">{% for t in topics %}

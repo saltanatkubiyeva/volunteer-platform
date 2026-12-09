@@ -7,6 +7,7 @@
   <h1>{{ _('register_volunteer_title') }}</h1>
   <form class="card card-pad mt-3" method="post" novalidate>
     {{ csrf_field() }}
+    {{ demo_fill('volunteer') }}
     <div class="form-section">
       <h3><span class="num">1</span>{{ _('personal_data') }}</h3>
       <div class="form-grid">

@@ -9,7 +9,7 @@ from . import core
 from .db import close_db, upgrade_db
 from .migrations import migrate
 from .icons import icon, logo_mark
-from . import announcements, mailer, photos
+from . import announcements, demo, mailer, photos
 
 def _secret_key(instance_dir):
     if os.environ.get("SECRET_KEY"):
@@ -85,6 +85,7 @@ def create_app(test_config=None):
         return url_for("static", filename=filename, v=v)
 
     app.jinja_env.globals["static_v"] = static_v
+    app.jinja_env.globals["demo_fill"] = demo.demo_fill
 
     def mark_words(text, words):
         import re

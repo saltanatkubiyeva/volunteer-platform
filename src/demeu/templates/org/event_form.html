@@ -9,6 +9,7 @@
 {% if ev and ev.status == 'published' and ev.taken %}<div class="alert alert-info mb-2">{{ icon('info') }}<div class="small">{{ _('edit_notifies_participants') }}</div></div>{% endif %}
 <form class="card card-pad" method="post" enctype="multipart/form-data" novalidate>
   {{ csrf_field() }}
+  {% if not ev %}{{ demo_fill('event') }}{% endif %}
   <div class="form-section">
     <h3><span class="num">1</span>{{ _('event_main_info') }}</h3>
     <div class="form-grid">
