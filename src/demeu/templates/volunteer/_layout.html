@@ -9,14 +9,12 @@
       <a class="{{ 'on' if ep == 'volunteer.dashboard' }}" href="{{ url_for('volunteer.dashboard') }}">{{ icon('dashboard') }} {{ _('overview') }}</a>
       <a class="{{ 'on' if ep == 'volunteer.applications' }}" href="{{ url_for('volunteer.applications') }}">{{ icon('clipboard-check') }} {{ _('my_applications') }}</a>
       <a class="{{ 'on' if ep in ('volunteer.tickets', 'volunteer.ticket') }}" href="{{ url_for('volunteer.tickets') }}">{{ icon('ticket') }} {{ _('tickets') }}{% if tickets_open %}<span class="badge">{{ tickets_open }}</span>{% endif %}</a>
-      <a href="{{ url_for('public.events') }}">{{ icon('search') }} {{ _('find_event') }}</a>
       <a class="{{ 'on' if ep == 'volunteer.friends' }}" href="{{ url_for('volunteer.friends') }}">{{ icon('users') }} {{ _('friends') }}{% if friend_requests %}<span class="badge">{{ friend_requests }}</span>{% endif %}</a>
       <a class="{{ 'on' if ep == 'volunteer.documents' }}" href="{{ url_for('volunteer.documents') }}">{{ icon('file-text') }} {{ _('my_documents') }}</a>
       <a class="{{ 'on' if ep == 'volunteer.profile_edit' }}" href="{{ url_for('volunteer.profile_edit') }}">{{ icon('user') }} {{ _('edit_profile') }}</a>
       {% if age_on(g.volunteer.birth_date) < 18 %}
       <a class="{{ 'on' if ep == 'volunteer.consent' }}" href="{{ url_for('volunteer.consent') }}">{{ icon('file-text') }} {{ _('parental_consent') }}</a>
       {% endif %}
-      <a href="{{ url_for('auth.notifications') }}">{{ icon('bell') }} {{ _('notifications') }}{% if unread %}<span class="badge">{{ unread }}</span>{% endif %}</a>
       <a href="{{ url_for('public.volunteer_profile', volunteer_id=g.volunteer.volunteer_id) }}">{{ icon('eye') }} {{ _('my_public_profile') }}</a>
       <a class="{{ 'on' if ep and ep.startswith('support.') }}" href="{{ url_for('support.index') }}">{{ icon('headset') }} {{ _('support') }}{% if support_unread %}<span class="badge">{{ support_unread }}</span>{% endif %}</a>
       <a href="{{ url_for('auth.settings') }}">{{ icon('sliders') }} {{ _('settings') }}</a>

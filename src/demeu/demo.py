@@ -96,8 +96,12 @@ def _office():
                 lat="42.3170", lng="69.5960")
 
 
+def _admin():
+    return dict(email=f"moderator{_tail()}@demeu.kz", password=current_app.config["DEMO_PASSWORD"])
+
+
 EXAMPLES = dict(volunteer=_volunteer, org=_org, event=_event, deed=_deed, support=_support,
-                cities=_city, directions=_direction, offices=_office)
+                cities=_city, directions=_direction, offices=_office, admin=_admin)
 
 
 def demo_fill(key):

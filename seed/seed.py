@@ -1334,6 +1334,13 @@ def main():
 
     x("UPDATE users SET is_demo=1")
     x("UPDATE deed_requests SET is_demo=1")
+    own = os.environ.get("DEMO_OWNER_EMAIL", "").strip().lower()
+    if own:
+        uid = x("INSERT INTO users (email,password_hash,role,preferred_lang,created_at) VALUES (?,?, 'volunteer','en',?)",
+                (own, pw, dt(NOW - timedelta(days=30)))).lastrowid
+        x("""INSERT INTO volunteers (user_id,full_name,phone,birth_date,city_id,is_public,show_contacts,created_at)
+             VALUES (?,?,?,?,?,1,0,?)""",
+          (uid, "Saltanat Kubiyeva", "+77001234567", "2005-03-15", C["Astana"], dt(NOW - timedelta(days=30))))
     con.commit()
     docs_dir = os.path.join(INSTANCE_DIR, "uploads", "documents")
     os.makedirs(docs_dir, exist_ok=True)

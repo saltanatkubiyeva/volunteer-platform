@@ -8,6 +8,17 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
+  const side = $(".admin-side");
+  if (side) {
+    try {
+      const y = sessionStorage.getItem("adminSide");
+      if (y) side.scrollTop = +y;
+    } catch (e) {}
+    window.addEventListener("pagehide", () => {
+      try { sessionStorage.setItem("adminSide", side.scrollTop); } catch (e) {}
+    });
+  }
+
   $$("[data-toggle]").forEach((btn) => {
     btn.dataset.bound = "1";
     btn.addEventListener("click", (e) => {
